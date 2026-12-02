@@ -106,31 +106,51 @@ class HomeHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox.square(
-            dimension: 42,
-            child: IconButton.outlined(
-              tooltip: t.notificationsTitle,
-              onPressed: onNotifications,
-              style: IconButton.styleFrom(
-                side: const BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                backgroundColor: Colors.white,
-              ),
-              icon: Badge(
-                key: const Key('bell-badge'),
-                isLabelVisible: unreadNotifications > 0,
-                label: Text('$unreadNotifications'),
-                child: const AppIcon(
-                  AppIcons.bell,
-                  color: AppColors.ink,
-                  size: 20,
-                ),
-              ),
-            ),
+          NotificationsBellButton(
+            unreadNotifications: unreadNotifications,
+            onPressed: onNotifications,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class NotificationsBellButton extends StatelessWidget {
+  const NotificationsBellButton({
+    super.key,
+    required this.onPressed,
+    this.unreadNotifications = 0,
+  });
+
+  final VoidCallback onPressed;
+  final int unreadNotifications;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return SizedBox.square(
+      dimension: 42,
+      child: IconButton.outlined(
+        tooltip: t.notificationsTitle,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          side: const BorderSide(color: AppColors.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          backgroundColor: Colors.white,
+        ),
+        icon: Badge(
+          key: const Key('bell-badge'),
+          isLabelVisible: unreadNotifications > 0,
+          label: Text('$unreadNotifications'),
+          child: const AppIcon(
+            AppIcons.bell,
+            color: AppColors.ink,
+            size: 20,
+          ),
+        ),
       ),
     );
   }

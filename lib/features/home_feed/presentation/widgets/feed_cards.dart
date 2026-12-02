@@ -24,9 +24,7 @@ class FeedCard extends StatelessWidget {
     padding: padding,
     decoration: BoxDecoration(
       gradient: dark
-          ? const LinearGradient(
-              colors: [Color(0xFF292524), Color(0xFF1C1917)],
-            )
+          ? const LinearGradient(colors: [Color(0xFF292524), Color(0xFF1C1917)])
           : null,
       color: dark ? null : Colors.white,
       borderRadius: BorderRadius.circular(dark ? 22 : 16),
@@ -52,99 +50,156 @@ class DonationReadinessCard extends StatelessWidget {
     required this.bloodType,
     required this.onChanged,
     this.loading = false,
+    this.lastDonationAt,
   });
   final bool isAvailable, loading;
   final String bloodType;
   final ValueChanged<bool> onChanged;
+  final DateTime? lastDonationAt;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final lang = Localizations.localeOf(context).languageCode;
+    final nextDate = lastDonationAt?.toLocal().add(const Duration(days: 60));
+    final remaining = nextDate?.difference(DateTime.now()).inDays ?? 60;
+    final clampedRemaining = remaining.clamp(0, 60);
+    final elapsed = 60 - clampedRemaining;
+    final eligible = remaining <= 0;
     return FeedCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 42,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFB91C1C), Color(0xFF991B1B)],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFD32F2F).withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Text(
-              bloodType,
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.yourBloodType,
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isAvailable
-                            ? const Color(0xFF287447)
-                            : AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        isAvailable ? t.availabilityLabel : t.unavailableNow,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFB91C1C), Color(0xFF991B1B)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFD32F2F).withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-              ],
-            ),
+                child: Text(
+                  bloodType,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.yourBloodType,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isAvailable
+                                ? const Color(0xFF287447)
+                                : AppColors.muted,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            isAvailable
+                                ? t.availabilityLabel
+                                : t.unavailableNow,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (loading)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 6),
+                  child: SizedBox.square(
+                    dimension: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              Switch.adaptive(
+                key: const Key('home-availability'),
+                value: isAvailable,
+                onChanged: loading ? null : onChanged,
+                activeTrackColor: const Color(0xFF287447),
+              ),
+            ],
           ),
-          if (loading)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(end: 6),
-              child: SizedBox.square(
-                dimension: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
+          if (lastDonationAt != null) ...[
+            const SizedBox(height: 8),
+            const Divider(height: 1, thickness: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _readinessText(lang, clampedRemaining, eligible),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: eligible ? AppColors.success : AppColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: elapsed / 60,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(999),
+                    color: eligible ? AppColors.success : AppColors.red,
+                    backgroundColor: AppColors.subtle,
+                  ),
+                ],
               ),
             ),
-          Switch.adaptive(
-            key: const Key('home-availability'),
-            value: isAvailable,
-            onChanged: loading ? null : onChanged,
-            activeTrackColor: const Color(0xFF287447),
-          ),
+          ],
         ],
       ),
     );
+  }
+
+  String _readinessText(String lang, num clampedRemaining, bool eligible) {
+    if (lang == 'ar') {
+      return eligible
+          ? 'مؤهل للتبرع الآن'
+          : 'متبقي $clampedRemaining يوم للتبرع القادم';
+    }
+    return eligible
+        ? 'Eligible to donate now'
+        : '$clampedRemaining days left for next donation';
   }
 }
 

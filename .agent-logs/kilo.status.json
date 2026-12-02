@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "kilo",
-    "task":  "In lib/features/home_feed/presentation/widgets/feed_cards.dart: apply AppColors.redGradient (from lib/core/theme/app_colors.dart) to the urgent red donate ElevatedButton in CompactRequestCard (when urgent == true \u0026\u0026 !request.isMine) and in UrgentRequestCard (if it has a red ElevatedButton). Keep ElevatedButton as the widget (with backgroundColor: Colors.transparent, shadowColor: Colors.transparent) inside a DecoratedBox(decoration: BoxDecoration(gradient: AppColors.redGradient, borderRadius: BorderRadius.circular(AppRadii.button))) so all existing ElevatedButton widget tests pass. Do not run shell commands.",
+    "task":  "Create test/home_readiness_countdown_test.dart following test/donation_countdown_test.dart and test/helpers/fake_backend.dart. Test HomeFeedPage DonationReadinessCard: when GET /profile returns lastDonationAt = DateTime.now().subtract(const Duration(days: 20)).toIso8601String(), the home screen shows \u0027متبقي \u0027 and \u0027للتبرع القادم\u0027 underneath the readiness card with a LinearProgressIndicator; and when lastDonationAt is 70 days ago, it shows \u0027مؤهل للتبرع الآن\u0027. Do not run shell commands.",
     "status":  "Done",
     "errorType":  null,
     "exitCode":  0,
-    "started":  "2026-11-26T20:15:51.6354900+02:00",
-    "duration":  "28s"
+    "started":  "2026-11-30T21:57:37.0301589+02:00",
+    "duration":  "60s"
 }

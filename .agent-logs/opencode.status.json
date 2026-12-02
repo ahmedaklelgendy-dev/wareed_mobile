@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "opencode",
-    "task":  "Apply AppColors.redGradient (from lib/core/theme/app_colors.dart) to: 1) lib/core/widgets/primary_button.dart: keep ElevatedButton as the child (so widget tests using ElevatedButton still pass!), wrap it in DecoratedBox(decoration: BoxDecoration(gradient: onPressed == null ? null : AppColors.redGradient, color: onPressed == null ? AppColors.border : null, borderRadius: BorderRadius.circular(AppRadii.button))) and set ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent). 2) lib/core/widgets/app_bottom_nav.dart: wrap the FilledButton for createRequestAction in DecoratedBox(decoration: BoxDecoration(gradient: AppColors.redGradient, borderRadius: BorderRadius.circular(13))) and set FilledButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent, foregroundColor: Colors.white, ...). Do not edit other files.",
-    "status":  "Done",
-    "errorType":  null,
-    "exitCode":  0,
-    "started":  "2026-11-26T20:15:50.0629148+02:00",
-    "duration":  "79s"
+    "task":  "Show remaining days until next donation (60-day cycle) underneath DonationReadinessCard on the Home screen: 1) In lib/features/home_feed/presentation/widgets/feed_cards.dart, add optional \this.lastDonationAt (\final DateTime? lastDonationAt;) to DonationReadinessCard. Wrap the existing Row in a Column(mainAxisSize: MainAxisSize.min, children: [existingRow, if (lastDonationAt != null) ...]). When lastDonationAt != null, compute nextDate = lastDonationAt!.toLocal().add(const Duration(days: 60)); remaining = nextDate.difference(DateTime.now()).inDays; clampedRemaining = remaining.clamp(0, 60); elapsed = 60 - clampedRemaining; eligible = remaining \u003c= 0. Render a compact divider/padding with localized text (lang == \u0027ar\u0027 ? (eligible ? \u0027مؤهل للتبرع الآن\u0027 : \u0027متبقي  يوم للتبرع القادم\u0027) : (eligible ? \u0027Eligible to donate now\u0027 : \u0027 days left for next donation\u0027)) and a slim LinearProgressIndicator(value: elapsed / 60, minHeight: 4, borderRadius: BorderRadius.circular(999), color: eligible ? AppColors.success : AppColors.red, backgroundColor: AppColors.subtle). 2) In lib/features/home_feed/presentation/pages/home_feed_page.dart around line 314, pass lastDonationAt: profile.lastDonationAt to DonationReadinessCard. Do not edit other files.",
+    "status":  "Failed",
+    "errorType":  "timeout",
+    "exitCode":  "-1",
+    "started":  "2026-11-30T21:57:34.9531647+02:00",
+    "duration":  "183s"
 }

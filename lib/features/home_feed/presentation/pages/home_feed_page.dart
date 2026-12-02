@@ -18,7 +18,6 @@ import '../../../../core/utils/push_registrar.dart';
 import '../../domain/entities/home_data.dart';
 import '../cubit/feed_cubit.dart';
 import '../widgets/feed_cards.dart';
-import '../widgets/home_header.dart';
 import '../widgets/pledge_sheet.dart';
 
 class HomeFeedPage extends StatefulWidget {
@@ -245,7 +244,6 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final lang = Localizations.localeOf(context).languageCode;
     final filterLabels = [
       t.filterAll,
       t.urgentLabel,
@@ -255,7 +253,6 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
     final profile = context.watch<ProfileCubit>().state.profile;
     final feed = context.watch<FeedCubit>().state;
     final home = feed.home;
-    final city = profile?.district?.of(lang) ?? profile?.governorate?.of(lang);
     final selected = _filters.indexOf(feed.query.filter);
     final urgentRequests = feed.query.filter == RequestFilter.all
         ? <int, BloodRequest>{
@@ -303,22 +300,6 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
               padding: const EdgeInsets.only(top: 10, bottom: 20),
               children:
                   <Widget>[
-                        HomeHeader(
-                          city: city,
-                          unreadNotifications: home?.unreadNotifications ?? 0,
-                          onChooseLocation: _chooseLocation,
-                          onNotifications: () => context.push('/notifications'),
-                        ),
-                        const SizedBox(height: 12),
-                        if (home != null && profile != null) ...[
-                          DonationReadinessCard(
-                            isAvailable: profile.isAvailable,
-                            bloodType: profile.bloodType,
-                            loading: _updatingAvailability,
-                            onChanged: _setAvailability,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -360,6 +341,17 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        if (home != null && profile != null) ...[
+                          DonationReadinessCard(
+                            isAvailable: profile.isAvailable,
+                            bloodType: profile.bloodType,
+                            loading: _updatingAvailability,
+                            onChanged: _setAvailability,
+                            lastDonationAt: profile.lastDonationAt,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         const SizedBox(height: 10),
                         if (urgentRequests.isNotEmpty) ...[
                           LayoutBuilder(

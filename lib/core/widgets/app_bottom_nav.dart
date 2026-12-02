@@ -14,10 +14,12 @@ class AppBottomNav extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.onCreate,
+    this.unreadNotifications = 0,
   });
   final AppNavDestination selected;
   final ValueChanged<AppNavDestination> onSelected;
   final VoidCallback onCreate;
+  final int unreadNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +142,9 @@ class AppBottomNav extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeInOut,
           decoration: BoxDecoration(
-            color: active ? AppColors.red.withValues(alpha: 0.09) : Colors.transparent,
+            color: active
+                ? AppColors.red.withValues(alpha: 0.09)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Material(
@@ -149,39 +153,39 @@ class AppBottomNav extends StatelessWidget {
               onTap: () => onSelected(destination),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      child: AppIcon(
+                        active ? activeIcon : icon,
+                        color: color,
+                        size: 20,
+                      ),
                     ),
-                    child: AppIcon(
-                      active ? activeIcon : icon,
-                      color: color,
-                      size: 20,
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }
