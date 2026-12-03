@@ -85,6 +85,8 @@ class DonationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final lang = Localizations.localeOf(context).languageCode;
+    final method = donation.transferTypeName(lang);
     final place = [
       donation.hospitalName,
       if (donation.governorateName != null) donation.governorateName!,
@@ -159,6 +161,27 @@ class DonationCard extends StatelessWidget {
                           color: AppColors.muted,
                         ),
                       ),
+                      if (method != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.red.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            method,
+                            style: const TextStyle(
+                              color: AppColors.red,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       DonationProgress(donation: donation),
                     ],

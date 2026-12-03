@@ -121,6 +121,31 @@ void main() {
     expect(find.text('إعادة المحاولة'), findsOneWidget);
   });
 
+  testWidgets('details shows all donation data including payment method inline', (
+    tester,
+  ) async {
+    final cubit = DonationDetailsCubit(GetDonation(_Repo([_active])), 1)
+      ..load();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const DonationDetailsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('payment-method-section')), findsOneWidget);
+    expect(find.text('بيانات التحويل'), findsOneWidget);
+    expect(find.text('فودافون كاش'), findsOneWidget);
+    expect(find.text('حساب المستشفى'), findsOneWidget);
+    expect(find.byKey(const Key('transfer-number')), findsOneWidget);
+    expect(find.byKey(const Key('copy-transfer')), findsOneWidget);
+  });
+
   testWidgets('details: donate opens transfer details with a copy button', (
     tester,
   ) async {
@@ -141,10 +166,11 @@ void main() {
     expect(find.byKey(const Key('donate-button')), findsOneWidget);
     await tester.tap(find.byKey(const Key('donate-button')));
     await tester.pumpAndSettle();
-    expect(find.text('1234567890'), findsOneWidget);
-    expect(find.text('فودافون كاش'), findsOneWidget);
-    expect(find.byKey(const Key('transfer-type')), findsOneWidget);
-    expect(find.byKey(const Key('copy-transfer')), findsOneWidget);
+    // البيانات ظاهرة في الصفحة والشيت في نفس الوقت.
+    expect(find.text('1234567890'), findsNWidgets(2));
+    expect(find.text('فودافون كاش'), findsNWidgets(2));
+    expect(find.byKey(const Key('transfer-type')), findsNWidgets(2));
+    expect(find.byKey(const Key('copy-transfer')), findsNWidgets(2));
   });
 
   testWidgets('details: completed case has no donate button', (tester) async {

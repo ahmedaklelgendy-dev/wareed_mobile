@@ -51,7 +51,6 @@ class DonationDetailsPage extends StatelessWidget {
 
   void _showTransfer(BuildContext context, DonationCase d) {
     final t = AppLocalizations.of(context)!;
-    final lang = Localizations.localeOf(context).languageCode;
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -70,62 +69,96 @@ class DonationDetailsPage extends StatelessWidget {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
-            if (!d.hasTransferDetails)
-              Text(t.donationTransferMissing)
-            else ...[
-              if (d.transferTypeName(lang) case final typeName?)
-                Text(
-                  typeName,
-                  key: const Key('transfer-type'),
-                  style: const TextStyle(
-                    color: AppColors.red,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              if (d.transferLabel != null)
-                Text(
-                  d.transferLabel!,
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      d.transferNumber!,
-                      key: const Key('transfer-number'),
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  OutlinedButton(
-                    key: const Key('copy-transfer'),
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: d.transferNumber!),
-                      );
-                      if (sheet.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(t.donationCopied)),
-                        );
-                      }
-                    },
-                    child: Text(t.donationCopy),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                t.donationTransferNote,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ],
+            DonationTransferDetails(donation: d),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// كل بيانات الدفع/التحويل في مكان واحد: وسيلة الدفع، اسم الحساب،
+/// الرقم مع نسخ، وملاحظة إن الدفع مش بيعدّي على السيرفر.
+class DonationTransferDetails extends StatelessWidget {
+  const DonationTransferDetails({super.key, required this.donation});
+  final DonationCase donation;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final lang = Localizations.localeOf(context).languageCode;
+    final type = donation.transferTypeName(lang);
+    if (type == null && !donation.hasTransferDetails) {
+      return Text(
+        t.donationTransferMissing,
+        style: const TextStyle(color: AppColors.muted),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (type != null)
+          Container(
+            key: const Key('transfer-type'),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.red.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              type,
+              style: const TextStyle(
+                color: AppColors.red,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        if (donation.transferLabel != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            donation.transferLabel!,
+            style: const TextStyle(color: AppColors.muted),
+          ),
+        ],
+        if (donation.hasTransferDetails) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: SelectableText(
+                  donation.transferNumber!,
+                  key: const Key('transfer-number'),
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              OutlinedButton(
+                key: const Key('copy-transfer'),
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: donation.transferNumber!),
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(t.donationCopied)),
+                    );
+                  }
+                },
+                child: Text(t.donationCopy),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            t.donationTransferNote,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -177,6 +210,22 @@ class _Body extends StatelessWidget {
                 ],
                 const SizedBox(height: 16),
                 DonationProgress(donation: d),
+                const SizedBox(height: 20),
+                Text(
+                  t.donationTransferTitle,
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  key: const Key('payment-method-section'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.subtle,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: DonationTransferDetails(donation: d),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   t.donationStory,
