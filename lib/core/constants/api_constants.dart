@@ -45,6 +45,7 @@ abstract final class ApiConstants {
   // Money donation cases (admin-managed, read-only in the app).
   static const donationCases = '/donations';
   static String donationCase(int id) => '$donationCases/$id';
+  static String donationReceipt(int id) => '${donationCase(id)}/receipt';
 
   // Public translated metadata and informational content.
   static const labels = '/meta/labels';

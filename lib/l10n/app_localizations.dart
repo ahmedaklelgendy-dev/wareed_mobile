@@ -1760,6 +1760,36 @@ abstract class AppLocalizations {
   /// **'تم بحمد الله'**
   String get donationDone;
 
+  /// No description provided for @donationReceiptTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيصال'**
+  String get donationReceiptTitle;
+
+  /// No description provided for @donationReceiptUpload.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفع الإيصال'**
+  String get donationReceiptUpload;
+
+  /// No description provided for @donationReceiptUploading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاري الرفع...'**
+  String get donationReceiptUploading;
+
+  /// No description provided for @donationReceiptUploaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم رفع الإيصال'**
+  String get donationReceiptUploaded;
+
+  /// No description provided for @donationReceiptFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'فشل رفع الإيصال'**
+  String get donationReceiptFailed;
+
   /// No description provided for @donationTransferTitle.
   ///
   /// In ar, this message translates to:

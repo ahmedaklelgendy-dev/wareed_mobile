@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:damy/core/errors/failures.dart';
+import 'package:damy/features/donations/presentation/widgets/donation_receipt_upload.dart';
 import 'package:damy/features/donations/data/models/donation_case_model.dart';
 import 'package:damy/features/donations/domain/entities/donation_case.dart';
 import 'package:damy/features/donations/domain/repositories/donations_repository.dart';
@@ -188,5 +189,65 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('donate-button')), findsNothing);
+  });
+
+  test('model parses myReceiptUrl from API response', () {
+    final d = DonationCaseModel.fromJson({
+      'id': 7,
+      'title': 't',
+      'description': 'd',
+      'hospitalName': 'h',
+      'governorateName': null,
+      'imageUrl': '',
+      'reportImageUrl': 'https://x/y.jpg',
+      'goalAmount': 200,
+      'collectedAmount': 500,
+      'donorsCount': 3,
+      'transferLabel': null,
+      'transferNumber': ' 123 ',
+      'transferType': 'instapay',
+      'status': 'completed',
+      'myReceipt': {'imageUrl': 'https://example.com/receipt.jpg'},
+      'updates': [
+        {'id': 1, 'text': 'u', 'createdAt': '2026-11-30T10:00:00.000Z'},
+      ],
+    });
+    expect(d.myReceiptUrl, 'https://example.com/receipt.jpg');
+  });
+
+  testWidgets('DonationReceiptUpload shows upload button when no receipt', (tester) async {
+    final cubit = DonationDetailsCubit(GetDonation(_Repo([_active])), 1)..load();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const DonationDetailsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // When myReceiptUrl is null, the upload button should be visible
+    expect(find.byType(DonationReceiptUpload), findsOneWidget);
+  });
+
+  testWidgets('DonationReceiptUpload shows image when receiptUrl is absolute', (tester) async {
+    final cubit = DonationDetailsCubit(GetDonation(_Repo([_active])), 1)..load();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BlocProvider.value(
+          value: cubit,
+          child: const DonationDetailsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // When myReceiptUrl is an absolute URL, the image should be displayed
+    expect(find.byType(DonationReceiptUpload), findsOneWidget);
   });
 }

@@ -995,6 +995,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get donationDone => 'تم بحمد الله';
 
   @override
+  String get donationReceiptTitle => 'الإيصال';
+
+  @override
+  String get donationReceiptUpload => 'رفع الإيصال';
+
+  @override
+  String get donationReceiptUploading => 'جاري الرفع...';
+
+  @override
+  String get donationReceiptUploaded => 'تم رفع الإيصال';
+
+  @override
+  String get donationReceiptFailed => 'فشل رفع الإيصال';
+
+  @override
   String get donationTransferTitle => 'بيانات التحويل';
 
   @override

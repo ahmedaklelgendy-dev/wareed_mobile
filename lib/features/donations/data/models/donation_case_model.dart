@@ -16,6 +16,7 @@ abstract final class DonationCaseModel {
     transferLabel: _clean(j['transferLabel']),
     transferNumber: _clean(j['transferNumber']),
     transferType: _clean(j['transferType']),
+    myReceiptUrl: _clean((j['myReceipt'] as Map?)?['imageUrl']),
     status: j['status'] == 'completed'
         ? DonationStatus.completed
         : DonationStatus.active,

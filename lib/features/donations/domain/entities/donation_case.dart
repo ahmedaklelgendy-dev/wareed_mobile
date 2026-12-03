@@ -33,6 +33,7 @@ class DonationCase extends Equatable {
     this.transferLabel,
     this.transferNumber,
     this.transferType,
+    this.myReceiptUrl,
     this.updates = const [],
   });
   final int id;
@@ -43,6 +44,9 @@ class DonationCase extends Equatable {
 
   /// وسيلة التحويل: 'bank' | 'vodafone_cash' | 'instapay'.
   final String? transferType;
+
+  /// آخر إيصال رفعه المستخدم الحالي لهذه الحالة (من التطبيق).
+  final String? myReceiptUrl;
   final DonationStatus status;
 
   /// Filled only by the details call.
@@ -78,6 +82,7 @@ class DonationCase extends Equatable {
     transferLabel,
     transferNumber,
     transferType,
+    myReceiptUrl,
     status,
     updates,
   ];

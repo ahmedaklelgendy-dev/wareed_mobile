@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/donation_case.dart';
 import '../cubit/donation_details_cubit.dart';
 import '../widgets/donation_card.dart';
+import '../widgets/donation_receipt_upload.dart';
 
 class DonationDetailsPage extends StatelessWidget {
   const DonationDetailsPage({super.key});
@@ -226,6 +227,8 @@ class _Body extends StatelessWidget {
                   ),
                   child: DonationTransferDetails(donation: d),
                 ),
+                const SizedBox(height: 20),
+                DonationReceiptUpload(donationId: d.id, receiptUrl: d.myReceiptUrl),
                 const SizedBox(height: 20),
                 Text(
                   t.donationStory,

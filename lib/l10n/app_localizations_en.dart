@@ -990,6 +990,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get donationDone => 'Completed, thank God';
 
   @override
+  String get donationReceiptTitle => 'Receipt';
+
+  @override
+  String get donationReceiptUpload => 'Upload receipt';
+
+  @override
+  String get donationReceiptUploading => 'Uploading...';
+
+  @override
+  String get donationReceiptUploaded => 'Receipt uploaded';
+
+  @override
+  String get donationReceiptFailed => 'Failed to upload receipt';
+
+  @override
   String get donationTransferTitle => 'Transfer details';
 
   @override
