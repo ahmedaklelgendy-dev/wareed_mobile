@@ -32,6 +32,7 @@ class DonationCase extends Equatable {
     this.reportImageUrl,
     this.transferLabel,
     this.transferNumber,
+    this.transferType,
     this.updates = const [],
   });
   final int id;
@@ -39,6 +40,9 @@ class DonationCase extends Equatable {
   final String? governorateName, imageUrl, reportImageUrl;
   final int goalAmount, collectedAmount, donorsCount;
   final String? transferLabel, transferNumber;
+
+  /// وسيلة التحويل: 'bank' | 'vodafone_cash' | 'instapay'.
+  final String? transferType;
   final DonationStatus status;
 
   /// Filled only by the details call.
@@ -46,6 +50,13 @@ class DonationCase extends Equatable {
 
   bool get isCompleted => status == DonationStatus.completed;
   bool get hasTransferDetails => transferNumber?.trim().isNotEmpty == true;
+
+  String? transferTypeName(String lang) => switch (transferType) {
+    'bank' => lang == 'ar' ? 'حساب بنكي' : 'Bank account',
+    'vodafone_cash' => lang == 'ar' ? 'فودافون كاش' : 'Vodafone Cash',
+    'instapay' => lang == 'ar' ? 'إنستا باي' : 'InstaPay',
+    _ => null,
+  };
 
   /// 0..1 for the progress bar.
   double get progress => goalAmount <= 0
@@ -66,6 +77,7 @@ class DonationCase extends Equatable {
     donorsCount,
     transferLabel,
     transferNumber,
+    transferType,
     status,
     updates,
   ];

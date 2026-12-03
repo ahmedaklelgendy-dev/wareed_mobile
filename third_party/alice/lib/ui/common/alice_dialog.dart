@@ -17,8 +17,15 @@ class AliceGeneralDialog {
   }) => showDialog<void>(
     context: context,
     builder: (BuildContext context) {
-      return Theme(
-        data: AliceTheme.getTheme(),
+      return ValueListenableBuilder<ThemeMode>(
+        valueListenable: AliceTheme.themeMode,
+        builder: (context, mode, child) {
+          final brightness = AliceTheme.resolveBrightness(context, mode);
+          return Theme(
+            data: AliceTheme.getTheme(brightness: brightness),
+            child: child!,
+          );
+        },
         child: AlertDialog(
           title: Text(title),
           content: Text(description),

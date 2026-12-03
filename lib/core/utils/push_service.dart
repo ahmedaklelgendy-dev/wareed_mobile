@@ -18,6 +18,11 @@ abstract interface class PushService {
   Stream<void> get foregroundMessages;
 }
 
+abstract interface class PushNotificationNavigation {
+  Stream<Map<String, dynamic>> get openedMessages;
+  Future<Map<String, dynamic>?> initialMessage();
+}
+
 class NoopPushService implements PushService {
   const NoopPushService();
   @override
@@ -28,10 +33,23 @@ class NoopPushService implements PushService {
   Stream<void> get foregroundMessages => const Stream.empty();
 }
 
-class FirebasePushService implements PushService {
+class FirebasePushService implements PushService, PushNotificationNavigation {
   FirebasePushService([FirebaseMessaging? messaging])
     : _m = messaging ?? FirebaseMessaging.instance;
   final FirebaseMessaging _m;
+
+  @override
+  Stream<Map<String, dynamic>> get openedMessages =>
+      FirebaseMessaging.onMessageOpenedApp.map((message) => message.data);
+
+  @override
+  Future<Map<String, dynamic>?> initialMessage() async {
+    try {
+      return (await _m.getInitialMessage())?.data;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Future<String?> register() async {

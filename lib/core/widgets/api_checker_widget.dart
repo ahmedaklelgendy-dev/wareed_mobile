@@ -24,6 +24,7 @@ class _ApiCheckerWidgetState extends State<ApiCheckerWidget> {
   Widget build(BuildContext context) {
     if (!widget.isActive) return widget.child;
 
+    final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         const buttonSize = 56.0;
@@ -62,13 +63,13 @@ class _ApiCheckerWidgetState extends State<ApiCheckerWidget> {
                 },
                 child: IconButton.outlined(
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.8),
-                    side: const BorderSide(color: Colors.red),
+                    backgroundColor: colorScheme.surface.withValues(alpha: 0.9),
+                    side: BorderSide(color: colorScheme.error),
                   ),
                   onPressed: widget.onPressed,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.bug_report,
-                    color: Colors.red,
+                    color: colorScheme.error,
                     size: 35,
                   ),
                 ),

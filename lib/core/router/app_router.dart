@@ -35,6 +35,7 @@ import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/info_page.dart';
 import '../../features/blood_request/presentation/pages/my_requests_page.dart';
 import '../../features/blood_request/presentation/pages/my_donations_page.dart';
+import '../../features/blood_request/presentation/pages/notification_request_page.dart';
 
 /// Re-runs the router redirect whenever the auth state changes.
 class RouterRefresh extends ChangeNotifier {
@@ -128,9 +129,7 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
         GoRoute(
           path: '/',
           builder: (context, state) => HomeTabsPage(
-            initialTab: state.uri.queryParameters['tab'] == 'donations'
-                ? 1
-                : 0,
+            initialTab: state.uri.queryParameters['tab'] == 'donations' ? 1 : 0,
           ),
         ),
         GoRoute(
@@ -187,6 +186,12 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
       builder: (context, state) => BlocProvider(
         create: (_) => getIt<NotificationsCubit>(),
         child: const NotificationsPageView(),
+      ),
+    ),
+    GoRoute(
+      path: '/request-details/:id',
+      builder: (context, state) => NotificationRequestPage(
+        id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
       ),
     ),
   ],

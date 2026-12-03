@@ -93,25 +93,38 @@ class _AliceCallsListPageState extends State<AliceCallsListPage>
                     onChanged: _updateSearchQuery,
                   )
                   : Text(context.i18n(AliceTranslationKey.alice)),
-          actions:
-              isLoggerTab
-                  ? <Widget>[
-                    IconButton(
-                      icon: const Icon(Icons.terminal),
-                      onPressed: _onLogsChangePressed,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: _onClearLogsPressed,
-                    ),
-                  ]
-                  : <Widget>[
-                    IconButton(
-                      icon: const Icon(Icons.search),
-                      onPressed: _onSearchPressed,
-                    ),
-                    _ContextMenuButton(onMenuItemSelected: _onMenuItemSelected),
-                  ],
+          actions: <Widget>[
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: AliceTheme.themeMode,
+              builder: (context, mode, _) {
+                final brightness = AliceTheme.resolveBrightness(context, mode);
+                final isDark = brightness == Brightness.dark;
+                return IconButton(
+                  tooltip: 'Toggle theme',
+                  icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+                  onPressed: () => AliceTheme.toggleThemeMode(context),
+                );
+              },
+            ),
+            ...(isLoggerTab
+                ? <Widget>[
+                  IconButton(
+                    icon: const Icon(Icons.terminal),
+                    onPressed: _onLogsChangePressed,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    onPressed: _onClearLogsPressed,
+                  ),
+                ]
+                : <Widget>[
+                  IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: _onSearchPressed,
+                  ),
+                  _ContextMenuButton(onMenuItemSelected: _onMenuItemSelected),
+                ]),
+          ],
           bottom: TabBar(
             controller: _tabController,
             indicatorColor: AliceTheme.lightRed,

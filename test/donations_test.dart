@@ -26,6 +26,7 @@ const _active = DonationCase(
   status: DonationStatus.active,
   transferLabel: 'حساب المستشفى',
   transferNumber: '1234567890',
+  transferType: 'vodafone_cash',
 );
 const _done = DonationCase(
   id: 2,
@@ -73,6 +74,7 @@ void main() {
       'donorsCount': 3,
       'transferLabel': null,
       'transferNumber': ' 123 ',
+      'transferType': 'instapay',
       'status': 'completed',
       'updates': [
         {'id': 1, 'text': 'u', 'createdAt': '2026-11-30T10:00:00.000Z'},
@@ -80,6 +82,9 @@ void main() {
     });
     expect(d.imageUrl, isNull);
     expect(d.transferNumber, '123');
+    expect(d.transferType, 'instapay');
+    expect(d.transferTypeName('ar'), 'إنستا باي');
+    expect(d.transferTypeName('en'), 'InstaPay');
     expect(d.isCompleted, isTrue);
     expect(d.progress, 1.0);
     expect(d.updates.single.text, 'u');
@@ -137,6 +142,8 @@ void main() {
     await tester.tap(find.byKey(const Key('donate-button')));
     await tester.pumpAndSettle();
     expect(find.text('1234567890'), findsOneWidget);
+    expect(find.text('فودافون كاش'), findsOneWidget);
+    expect(find.byKey(const Key('transfer-type')), findsOneWidget);
     expect(find.byKey(const Key('copy-transfer')), findsOneWidget);
   });
 

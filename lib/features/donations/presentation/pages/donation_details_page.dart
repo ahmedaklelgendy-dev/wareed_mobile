@@ -51,6 +51,7 @@ class DonationDetailsPage extends StatelessWidget {
 
   void _showTransfer(BuildContext context, DonationCase d) {
     final t = AppLocalizations.of(context)!;
+    final lang = Localizations.localeOf(context).languageCode;
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -72,6 +73,15 @@ class DonationDetailsPage extends StatelessWidget {
             if (!d.hasTransferDetails)
               Text(t.donationTransferMissing)
             else ...[
+              if (d.transferTypeName(lang) case final typeName?)
+                Text(
+                  typeName,
+                  key: const Key('transfer-type'),
+                  style: const TextStyle(
+                    color: AppColors.red,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               if (d.transferLabel != null)
                 Text(
                   d.transferLabel!,

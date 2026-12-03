@@ -127,19 +127,20 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final maximum = (MediaQuery.sizeOf(context).height * .85).clamp(
       140.0,
       double.infinity,
     );
     return Card(
-      color: Colors.white,
+      color: colors.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Colors.black),
+        side: BorderSide(color: colors.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,7 +159,7 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.black,
+                    color: colors.onSurfaceVariant,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -201,8 +202,8 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
                 decoration: InputDecoration(
                   hintText: 'Search in response',
                   border: const OutlineInputBorder(),
-                  enabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black),
+                  enabledBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: colors.outline),
                   ),
                   prefixIcon: const Icon(Icons.search),
                   suffixText: _query.isEmpty ? null : '$_matches matches',
@@ -228,7 +229,7 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
                     }),
               ),
             ),
-            const Divider(height: 1, color: Colors.black),
+            Divider(height: 1, color: colors.outlineVariant),
             SizedBox(
               height: _height.clamp(140.0, maximum),
               child: LayoutBuilder(
@@ -250,7 +251,11 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
                               padding: const EdgeInsets.all(12),
                               child:
                                   _json == null
-                                      ? _highlight(_text, _query)
+                                      ? _highlight(
+                                        _text,
+                                        _query,
+                                        color: colors.onSurface,
+                                      )
                                       : SizedBox(
                                         width: constraints.maxWidth - 24,
                                         child: _JsonNode(
@@ -276,7 +281,12 @@ class _AliceResponseBodyState extends State<AliceResponseBody> {
   }
 }
 
-Widget _highlight(String text, String query, {int labelLength = 0}) {
+Widget _highlight(
+  String text,
+  String query, {
+  int labelLength = 0,
+  Color? color,
+}) {
   final spans = <TextSpan>[];
   var offset = 0;
   if (query.isNotEmpty) {
@@ -324,7 +334,7 @@ Widget _highlight(String text, String query, {int labelLength = 0}) {
   }
   return SelectableText.rich(
     TextSpan(
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+      style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: color),
       children: styledSpans,
     ),
   );
@@ -351,6 +361,7 @@ class _JsonNode extends StatefulWidget {
 class _JsonNodeState extends State<_JsonNode> {
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
     final value = widget.value;
     final prefix = widget.label == null ? '' : '${widget.label}: ';
     if (value is! Map && value is! List) {
@@ -360,6 +371,7 @@ class _JsonNodeState extends State<_JsonNode> {
           '$prefix${jsonEncode(value)}',
           widget.query,
           labelLength: prefix.length,
+          color: textColor,
         ),
       );
     }
@@ -397,6 +409,7 @@ class _JsonNodeState extends State<_JsonNode> {
                 '$prefix${isMap ? '{}' : '[]'}  ${entries.length} items',
                 widget.query,
                 labelLength: prefix.length,
+                color: textColor,
               ),
             ),
           ],

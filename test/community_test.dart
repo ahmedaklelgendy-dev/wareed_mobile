@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:damy/app.dart';
 import 'package:damy/core/di/injection.dart';
 import 'package:damy/core/storage/token_store.dart';
@@ -24,7 +26,22 @@ class FakePush implements PushService {
   Stream<void> get foregroundMessages => const Stream.empty();
 }
 
-Future<FakeShare> _boot(WidgetTester tester, FakeBackend backend) async {
+class NavigatingFakePush extends FakePush
+    implements PushNotificationNavigation {
+  NavigatingFakePush({this.initial});
+  final Map<String, dynamic>? initial;
+  final opened = StreamController<Map<String, dynamic>>.broadcast();
+  @override
+  Stream<Map<String, dynamic>> get openedMessages => opened.stream;
+  @override
+  Future<Map<String, dynamic>?> initialMessage() async => initial;
+}
+
+Future<FakeShare> _boot(
+  WidgetTester tester,
+  FakeBackend backend, {
+  PushService? push,
+}) async {
   tester.view.physicalSize = const Size(390, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -35,7 +52,7 @@ Future<FakeShare> _boot(WidgetTester tester, FakeBackend backend) async {
     tokens: tokens,
     api: backend.client(tokens),
     share: share,
-    push: FakePush(),
+    push: push ?? FakePush(),
   );
   await tester.pumpWidget(const DamyApp());
   await tester.pumpAndSettle();
@@ -48,25 +65,24 @@ void main() {
     t = await AppLocalizations.delegate.load(const Locale('ar'));
   });
 
-  testWidgets(
-    'create opens a blood request first and can switch to a post',
-    (tester) async {
-      final b = FakeBackend();
-      stubHome(b);
-      await _boot(tester, b);
-      await tester.tap(find.byTooltip(t.createRequestAction));
-      await tester.pumpAndSettle();
-      // Blood requests are the default tab.
-      expect(find.text(t.reviewRequestTitle), findsWidgets);
-      expect(find.text(t.createRequestOption), findsOneWidget);
-      await tester.tap(find.byKey(const Key('create-tab-post')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('new-post-field')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('create-tab-request')));
-      await tester.pumpAndSettle();
-      expect(find.text(t.reviewRequestTitle), findsWidgets);
-    },
-  );
+  testWidgets('create opens a blood request first and can switch to a post', (
+    tester,
+  ) async {
+    final b = FakeBackend();
+    stubHome(b);
+    await _boot(tester, b);
+    await tester.tap(find.byTooltip(t.createRequestAction));
+    await tester.pumpAndSettle();
+    // Blood requests are the default tab.
+    expect(find.text(t.reviewRequestTitle), findsWidgets);
+    expect(find.text(t.createRequestOption), findsOneWidget);
+    await tester.tap(find.byKey(const Key('create-tab-post')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-post-field')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('create-tab-request')));
+    await tester.pumpAndSettle();
+    expect(find.text(t.reviewRequestTitle), findsWidgets);
+  });
 
   testWidgets('a post is published and the feed reloads', (tester) async {
     final b = FakeBackend();
@@ -253,6 +269,8 @@ void main() {
       }),
     );
     b.on('POST /notifications/read', (_) => FakeReply({'ok': true}));
+    b.on('GET /requests/8', (_) => FakeReply(requestJson(id: 8, isMine: true)));
+    b.on('GET /requests/8/pledges', (_) => FakeReply([]));
     await _boot(tester, b);
     expect(find.byKey(const Key('bell-badge')), findsOneWidget);
     await tester.tap(find.byKey(const Key('bell-badge')));
@@ -263,6 +281,71 @@ void main() {
     expect((b.callsTo('POST /notifications/read').single.body as Map)['ids'], [
       7,
     ]);
+    expect(b.callsTo('GET /requests/8'), hasLength(1));
+    expect(find.widgetWithText(AppBar, t.requestDetails), findsOneWidget);
+  });
+
+  testWidgets(
+    'notifications load more and retry without losing the first page',
+    (tester) async {
+      final b = FakeBackend();
+      stubHome(b);
+      var attempts = 0;
+      b.on('GET /notifications', (options) {
+        final before = options.queryParameters['before'];
+        if (before != null && attempts++ == 0)
+          return FakeReply({'error': 'server error'}, 500);
+        final id = before == null ? 7 : 6;
+        return FakeReply({
+          'items': [
+            {
+              'id': id,
+              'type': 'new_request',
+              'postId': 8,
+              'title': 'Notification $id',
+              'body': 'Body',
+              'read': false,
+              'createdAt': '2026-11-24T10:00:00.000Z',
+            },
+          ],
+          'unreadCount': 2,
+          'nextBefore': before == null ? 7 : null,
+        });
+      });
+      await _boot(tester, b);
+      await tester.tap(find.byKey(const Key('bell-badge')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('notifications-load-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Notification 7'), findsOneWidget);
+      expect(find.text(t.retry), findsOneWidget);
+      await tester.tap(find.byKey(const Key('notifications-load-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Notification 6'), findsOneWidget);
+      expect(find.byKey(const Key('notifications-load-more')), findsNothing);
+    },
+  );
+
+  testWidgets('opens a request from initial and background notifications', (
+    tester,
+  ) async {
+    final b = FakeBackend();
+    stubHome(b);
+    b.on('GET /requests/8', (_) => FakeReply(requestJson(id: 8)));
+    b.on('GET /requests/9', (_) => FakeReply(requestJson(id: 9)));
+    final push = NavigatingFakePush(
+      initial: {'type': 'new_request', 'postId': '8'},
+    );
+    addTearDown(push.opened.close);
+    await _boot(tester, b, push: push);
+    expect(b.callsTo('GET /requests/8'), hasLength(1));
+    expect(find.widgetWithText(AppBar, t.requestDetails), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    push.opened.add({'type': 'new_request', 'postId': '9'});
+    await tester.pumpAndSettle();
+    expect(b.callsTo('GET /requests/9'), hasLength(1));
+    expect(find.widgetWithText(AppBar, t.requestDetails), findsOneWidget);
   });
 
   testWidgets('author sees pledge contact supplied by the API', (tester) async {

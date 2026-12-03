@@ -116,6 +116,21 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                               onTap: () {
                                 context.read<NotificationsCubit>().markRead(n);
                                 context.read<FeedCubit>().load();
+                                if (n.type == 'new_donation' &&
+                                    n.postId != null) {
+                                  context.push('/donations/${n.postId}');
+                                  return;
+                                }
+                                if (n.postId != null &&
+                                    const {
+                                      'new_request',
+                                      'pledge',
+                                      'pledge_update',
+                                      'request_status',
+                                    }.contains(n.type)) {
+                                  context.push('/request-details/${n.postId}');
+                                  return;
+                                }
                                 context.go(switch (n.type) {
                                   'new_request' => '/',
                                   'new_donation' => '/?tab=donations',
@@ -148,7 +163,8 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: AppIcon(
-                                        n.type == 'new_request' || n.type == 'new_donation'
+                                        n.type == 'new_request' ||
+                                                n.type == 'new_donation'
                                             ? AppIcons.bloodDropFilled
                                             : n.type == 'pledge'
                                             ? AppIcons.userOutline
@@ -239,6 +255,39 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                 ),
                               ),
                             ),
+                          ),
+                        ),
+                      if (s.nextBefore != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            children: [
+                              if (s.moreFailure != null)
+                                Text(
+                                  failureMessage(t, s.moreFailure!),
+                                  textAlign: TextAlign.center,
+                                ),
+                              TextButton(
+                                key: const Key('notifications-load-more'),
+                                onPressed: s.loadingMore
+                                    ? null
+                                    : () => context
+                                          .read<NotificationsCubit>()
+                                          .loadMore(),
+                                child: s.loadingMore
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(
+                                        s.moreFailure == null
+                                            ? t.loadMore
+                                            : t.retry,
+                                      ),
+                              ),
+                            ],
                           ),
                         ),
                     ],

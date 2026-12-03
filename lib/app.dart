@@ -56,9 +56,60 @@ class _DamyAppState extends State<DamyApp> {
     _foreground = getIt<PushService>().foregroundMessages.listen(
       (_) => getIt<FeedCubit>().load(),
     );
+    final push = getIt<PushService>();
+    if (push is PushNotificationNavigation) {
+      final navigation = push as PushNotificationNavigation;
+      _opened = navigation.openedMessages.listen(_queueNotification);
+      navigation.initialMessage().then((data) {
+        if (mounted && data != null) _queueNotification(data);
+      });
+      _notificationAuth = _auth.stream.listen(
+        (_) => _openPendingNotification(),
+      );
+      _refresh.addListener(_openPendingNotification);
+    }
   }
 
   StreamSubscription<void>? _foreground;
+  StreamSubscription<Map<String, dynamic>>? _opened;
+  StreamSubscription<AuthState>? _notificationAuth;
+  String? _pendingNotificationRoute;
+
+  void _queueNotification(Map<String, dynamic> data) {
+    final type = data['type'];
+    final id = int.tryParse('${data['postId'] ?? ''}');
+    if (id == null || id <= 0) return;
+    if (type == 'new_donation') {
+      _pendingNotificationRoute = '/donations/$id';
+    } else if (const {
+      'new_request',
+      'pledge',
+      'pledge_update',
+      'request_status',
+    }.contains(type)) {
+      _pendingNotificationRoute = '/request-details/$id';
+    } else {
+      return;
+    }
+    _openPendingNotification();
+  }
+
+  void _openPendingNotification() {
+    if (!mounted ||
+        !_refresh.splashFinished ||
+        _auth.state.status != AuthStatus.authenticated) {
+      return;
+    }
+    final route = _pendingNotificationRoute;
+    if (route == null) return;
+    _pendingNotificationRoute = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _auth.state.status == AuthStatus.authenticated) {
+        _router.push(route);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   @override
   void didUpdateWidget(covariant DamyApp oldWidget) {
@@ -108,6 +159,9 @@ class _DamyAppState extends State<DamyApp> {
   @override
   void dispose() {
     _foreground?.cancel();
+    _opened?.cancel();
+    _notificationAuth?.cancel();
+    _refresh.removeListener(_openPendingNotification);
     _router.dispose();
     _refresh.dispose();
     super.dispose();

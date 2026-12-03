@@ -1,3 +1,5 @@
+import 'package:alice/ui/call_details/widget/alice_response_body.dart';
+import 'package:alice/ui/common/alice_theme.dart';
 import 'package:alice_dio/alice_dio_adapter.dart';
 import 'package:damy/core/network/api_checker.dart';
 import 'package:damy/core/network/api_client.dart';
@@ -8,6 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  tearDown(() {
+    AliceTheme.themeMode.value = ThemeMode.system;
+  });
+
   testWidgets('captures requests once and opens the standard inspector', (
     tester,
   ) async {
@@ -67,5 +73,103 @@ void main() {
     core.dispose();
     expect(tester.takeException(), isNull);
     dio.close(force: true);
+  });
+
+  testWidgets('AliceTheme resolves light, dark and system brightness', (
+    tester,
+  ) async {
+    late Brightness explicitLight;
+    late Brightness explicitDark;
+    late Brightness systemLight;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(platformBrightness: Brightness.light),
+        child: Builder(
+          builder: (context) {
+            explicitLight = AliceTheme.resolveBrightness(
+              context,
+              ThemeMode.light,
+            );
+            explicitDark = AliceTheme.resolveBrightness(
+              context,
+              ThemeMode.dark,
+            );
+            systemLight = AliceTheme.resolveBrightness(
+              context,
+              ThemeMode.system,
+            );
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(explicitLight, Brightness.light);
+    expect(explicitDark, Brightness.dark);
+    expect(systemLight, Brightness.light);
+    expect(
+      AliceTheme.getTheme(brightness: Brightness.light).brightness,
+      Brightness.light,
+    );
+    expect(
+      AliceTheme.getTheme(brightness: Brightness.dark).brightness,
+      Brightness.dark,
+    );
+  });
+
+  testWidgets('AliceTheme toggleThemeMode switches based on brightness', (
+    tester,
+  ) async {
+    late BuildContext capturedContext;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(platformBrightness: Brightness.light),
+        child: Builder(
+          builder: (context) {
+            capturedContext = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    AliceTheme.themeMode.value = ThemeMode.system;
+    AliceTheme.toggleThemeMode(capturedContext);
+    expect(AliceTheme.themeMode.value, ThemeMode.dark);
+
+    AliceTheme.toggleThemeMode(capturedContext);
+    expect(AliceTheme.themeMode.value, ThemeMode.light);
+  });
+
+  testWidgets('AliceResponseBody uses dark surface and readable text', (
+    tester,
+  ) async {
+    final darkTheme = AliceTheme.getTheme(brightness: Brightness.dark);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: darkTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AliceResponseBody(
+              body: <String, dynamic>{'ok': true},
+              formattedBody: '{"ok": true}',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<Card>(find.byType(Card));
+    expect(card.color, darkTheme.colorScheme.surfaceContainerLow);
+    expect(card.color, isNot(Colors.white));
+
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText).first,
+    );
+    expect(selectable.textSpan?.style?.color, darkTheme.colorScheme.onSurface);
   });
 }

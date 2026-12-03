@@ -50,7 +50,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
               leading: const BackButton(),
               title: Text(AppLocalizations.of(context)!.requestDetails),
             ),
-            body: SafeArea(child: _RequestDetails(request: r)),
+            body: SafeArea(child: RequestDetails(request: r)),
           ),
         ),
       ),
@@ -348,8 +348,8 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
 }
 
 /// Author controls: adjust bags collected, mark fulfilled, or cancel.
-class _RequestDetails extends StatelessWidget {
-  const _RequestDetails({required this.request});
+class RequestDetails extends StatelessWidget {
+  const RequestDetails({super.key, required this.request});
 
   /// The request as it was when the page opened. The page shows the fresh
   /// copy from the list (after a confirmation, for example).

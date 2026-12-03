@@ -18,69 +18,65 @@ class AliceSortDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     AliceCallsListSortOption currentSortOption = sortOption;
     bool currentSortAscending = sortAscending;
-    return Theme(
-      data: ThemeData(brightness: Brightness.light),
-      child: StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(context.i18n(AliceTranslationKey.sortDialogTitle)),
-            content: Wrap(
-              children: [
-                for (final AliceCallsListSortOption sortOption
-                    in AliceCallsListSortOption.values)
-                  RadioListTile<AliceCallsListSortOption>(
-                    title: Text(_getName(context: context, option: sortOption)),
-                    value: sortOption,
-                    groupValue: currentSortOption,
-                    onChanged: (AliceCallsListSortOption? value) {
-                      if (value != null) {
-                        setState(() {
-                          currentSortOption = value;
-                        });
-                      }
-                    },
-                  ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      context.i18n(AliceTranslationKey.sortDialogDescending),
-                    ),
-                    Switch(
-                      value: currentSortAscending,
-                      onChanged: (value) {
-                        setState(() {
-                          currentSortAscending = value;
-                        });
-                      },
-                      activeTrackColor: Colors.grey,
-                      activeColor: Colors.white,
-                    ),
-                    Text(context.i18n(AliceTranslationKey.sortDialogAscending)),
-                  ],
+    return StatefulBuilder(
+      builder: (context, setState) {
+        final colorScheme = Theme.of(context).colorScheme;
+        return AlertDialog(
+          title: Text(context.i18n(AliceTranslationKey.sortDialogTitle)),
+          content: Wrap(
+            children: [
+              for (final AliceCallsListSortOption sortOption
+                  in AliceCallsListSortOption.values)
+                RadioListTile<AliceCallsListSortOption>(
+                  title: Text(_getName(context: context, option: sortOption)),
+                  value: sortOption,
+                  groupValue: currentSortOption,
+                  onChanged: (AliceCallsListSortOption? value) {
+                    if (value != null) {
+                      setState(() {
+                        currentSortOption = value;
+                      });
+                    }
+                  },
                 ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: Navigator.of(context).pop,
-                child: Text(context.i18n(AliceTranslationKey.sortDialogCancel)),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(
-                    AliceSortDialogResult(
-                      sortOption: currentSortOption,
-                      sortAscending: currentSortAscending,
-                    ),
-                  );
-                },
-                child: Text(context.i18n(AliceTranslationKey.sortDialogAccept)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(context.i18n(AliceTranslationKey.sortDialogDescending)),
+                  Switch(
+                    value: currentSortAscending,
+                    onChanged: (value) {
+                      setState(() {
+                        currentSortAscending = value;
+                      });
+                    },
+                    activeTrackColor: colorScheme.primary,
+                    activeThumbColor: colorScheme.onPrimary,
+                  ),
+                  Text(context.i18n(AliceTranslationKey.sortDialogAscending)),
+                ],
               ),
             ],
-          );
-        },
-      ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: Navigator.of(context).pop,
+              child: Text(context.i18n(AliceTranslationKey.sortDialogCancel)),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(
+                  AliceSortDialogResult(
+                    sortOption: currentSortOption,
+                    sortAscending: currentSortAscending,
+                  ),
+                );
+              },
+              child: Text(context.i18n(AliceTranslationKey.sortDialogAccept)),
+            ),
+          ],
+        );
+      },
     );
   }
 

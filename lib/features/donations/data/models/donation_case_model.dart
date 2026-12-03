@@ -15,6 +15,7 @@ abstract final class DonationCaseModel {
     donorsCount: (j['donorsCount'] as num?)?.toInt() ?? 0,
     transferLabel: _clean(j['transferLabel']),
     transferNumber: _clean(j['transferNumber']),
+    transferType: _clean(j['transferType']),
     status: j['status'] == 'completed'
         ? DonationStatus.completed
         : DonationStatus.active,

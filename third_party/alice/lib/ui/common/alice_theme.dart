@@ -10,12 +10,91 @@ class AliceTheme {
   static const Color orange = Color(0xffffa801);
   static const Color white = Color(0xffffffff);
 
+  /// Current theme mode selected for Alice. Defaults to the system setting.
+  static final ValueNotifier<ThemeMode> themeMode = ValueNotifier<ThemeMode>(
+    ThemeMode.system,
+  );
+
+  /// Resolves the effective [Brightness] for the given [mode].
+  ///
+  /// When [mode] is omitted the current [themeMode] value is used. A
+  /// [ThemeMode.system] value is resolved using the reactive platform
+  /// brightness from [MediaQuery].
+  static Brightness resolveBrightness(BuildContext context, [ThemeMode? mode]) {
+    switch (mode ?? themeMode.value) {
+      case ThemeMode.light:
+        return Brightness.light;
+      case ThemeMode.dark:
+        return Brightness.dark;
+      case ThemeMode.system:
+        return MediaQuery.platformBrightnessOf(context);
+    }
+  }
+
+  /// Toggles Alice between light and dark mode based on the effective
+  /// brightness for the current [context].
+  static void toggleThemeMode(BuildContext context) {
+    final brightness = resolveBrightness(context);
+    themeMode.value =
+        brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
+  }
+
   /// Returns general theme data.
-  static ThemeData getTheme() {
+  ///
+  /// When [brightness] is omitted the platform brightness is used to keep
+  /// backward compatibility with callers that don't have a [BuildContext].
+  static ThemeData getTheme({Brightness? brightness}) {
+    final resolvedBrightness =
+        brightness ?? (_isDarkMode ? Brightness.dark : Brightness.light);
+    final colorScheme = _getColorScheme(resolvedBrightness);
     return ThemeData(
       useMaterial3: true,
-      colorScheme: AliceTheme._getColorScheme(),
-      dividerColor: Colors.transparent,
+      brightness: resolvedBrightness,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: colorScheme.surface,
+      canvasColor: colorScheme.surface,
+      cardColor: colorScheme.surfaceContainerLow,
+      dividerColor: colorScheme.outlineVariant,
+      dialogTheme: DialogThemeData(
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        contentTextStyle: TextStyle(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 14,
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        iconTheme: IconThemeData(color: colorScheme.onSurface),
+        titleTextStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: colorScheme.surfaceContainerHighest,
+        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        prefixIconColor: colorScheme.onSurfaceVariant,
+        suffixIconColor: colorScheme.onSurfaceVariant,
+        border: OutlineInputBorder(
+          borderSide: BorderSide(color: colorScheme.outline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: colorScheme.outline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: colorScheme.primary),
+        ),
+      ),
       buttonTheme: const ButtonThemeData(
         buttonColor: lightRed,
         textTheme: ButtonTextTheme.primary,
@@ -28,9 +107,9 @@ class AliceTheme {
       SchedulerBinding.instance.platformDispatcher.platformBrightness ==
       Brightness.dark;
 
-  /// Returns color scheme based on dark mode.
-  static ColorScheme _getColorScheme() =>
-      _isDarkMode
+  /// Returns color scheme based on [brightness].
+  static ColorScheme _getColorScheme(Brightness brightness) =>
+      brightness == Brightness.dark
           ? const ColorScheme.dark(primary: AliceTheme.lightRed)
           : const ColorScheme.light(primary: AliceTheme.lightRed);
 
