@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/home_feed/presentation/cubit/feed_cubit.dart';
+import '../../features/profile/presentation/cubit/profile_cubit.dart';
 import '../../l10n/app_localizations.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child, required this.location});
   final Widget child;
   final String location;
-  static const paths = ['/', '/requests', '/profile'];
+  static const paths = ['/', '/requests', '/notifications', '/profile'];
 
   @override
   Widget build(BuildContext context) {
     final index = paths.indexOf(location);
     final onHome = location == '/';
     final unread =
-        context.watch<FeedCubit>().state.home?.unreadNotifications ?? 0;
+        context.watch<ProfileCubit>().state.profile?.unreadNotifications ?? 0;
     return PopScope(
       canPop: onHome,
       onPopInvokedWithResult: (didPop, _) {
@@ -28,7 +28,6 @@ class AppShell extends StatelessWidget {
         bottomNavigationBar: AppBottomNav(
           selected: AppNavDestination.values[index < 0 ? 0 : index],
           onSelected: (destination) => context.go(paths[destination.index]),
-          onCreate: () => context.push('/create'),
           unreadNotifications: unread,
         ),
       ),

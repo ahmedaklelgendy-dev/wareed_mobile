@@ -159,13 +159,11 @@ void main() {
       );
       expect(completed.any((r) => r.id == created.id), isTrue);
 
-      // profile + home
+      // profile
       final p = ok<UserProfile>(
         await a.profile.update(const ProfileUpdate(isAvailable: false)),
       );
       expect(p.isAvailable, isFalse);
-      final home = ok<HomeData>(await a.feed.home());
-      expect(home.readiness.isAvailable, isFalse);
       final history = ok<List<DonationRecord>>(await b.profile.donations());
       expect(history, hasLength(1));
 

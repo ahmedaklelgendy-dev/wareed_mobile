@@ -12,6 +12,7 @@ class Hospital extends Equatable {
     required this.isVerified,
     this.districtId,
     this.creditsOpenStreetMap = false,
+    this.activeCasesCount,
   });
   final int id;
   final String name, governorateId;
@@ -21,6 +22,10 @@ class Hospital extends Equatable {
 
   /// True when the backend says the row comes from OpenStreetMap, so its credit must be shown.
   final bool creditsOpenStreetMap;
+
+  /// Open blood-request cases count for this hospital (optional, populated when
+  /// backend returns `activeRequestsCount` / `casesCount`).
+  final int? activeCasesCount;
 
   @override
   List<Object?> get props => [
@@ -32,6 +37,7 @@ class Hospital extends Equatable {
     longitude,
     isVerified,
     creditsOpenStreetMap,
+    activeCasesCount,
   ];
 }
 

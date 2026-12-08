@@ -145,7 +145,6 @@ void main() {
     expect(find.text(t.welcomeBack), findsOneWidget);
     expect(await tokens.read(), isNull);
     expect(getIt<ProfileCubit>().state.profile, isNull);
-    expect(getIt<FeedCubit>().state.home, isNull);
     expect(getIt<FeedCubit>().state.requests, isEmpty);
     expect(getIt<FeedCubit>().state.posts, isEmpty);
     expect(getIt<MyRequestsCubit>().state.items, isEmpty);

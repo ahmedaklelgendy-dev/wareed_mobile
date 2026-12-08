@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../donations/presentation/cubit/donations_cubit.dart';
 import '../../../donations/presentation/pages/donations_tab.dart';
-import '../../../home_feed/presentation/cubit/feed_cubit.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
 import 'home_feed_page.dart';
 
 /// Home with two tabs: blood requests (the existing feed) and donations.
@@ -28,50 +28,10 @@ class _HomeTabsPageState extends State<HomeTabsPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final unread =
-        context.watch<FeedCubit>().state.home?.unreadNotifications ?? 0;
+        context.watch<ProfileCubit>().state.profile?.unreadNotifications ?? 0;
 
     if (!FeatureFlags.kEnableDonations) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 512),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  children: [
-                    Tooltip(
-                      message: t.notificationsTitle,
-                      child: IconButton(
-                        constraints: const BoxConstraints.tightFor(
-                          width: 40,
-                          height: 40,
-                        ),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => context.push('/notifications'),
-                        icon: Badge(
-                          key: const Key('bell-badge'),
-                          isLabelVisible: unread > 0,
-                          label: Text('$unread'),
-                          child: const AppIcon(
-                            AppIcons.bell,
-                            color: AppColors.ink,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Expanded(
-                child: HomeFeedPage(),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const HomeFeedPage();
     } else {
       return Center(
         child: ConstrainedBox(

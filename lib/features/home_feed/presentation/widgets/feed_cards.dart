@@ -8,6 +8,7 @@ import '../../../../core/utils/request_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
 import '../../domain/entities/home_data.dart';
+import 'home_redesign_widgets.dart';
 
 class FeedCard extends StatelessWidget {
   const FeedCard({
@@ -61,145 +62,109 @@ class DonationReadinessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
-    final nextDate = lastDonationAt?.toLocal().add(const Duration(days: 60));
-    final remaining = nextDate?.difference(DateTime.now()).inDays ?? 60;
-    final clampedRemaining = remaining.clamp(0, 60);
-    final elapsed = 60 - clampedRemaining;
-    final eligible = remaining <= 0;
-    return FeedCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    final title = lang == 'ar'
+        ? 'أنت متبرع $bloodType'
+        : 'You are a $bloodType donor';
+    final statusCaption = isAvailable ? t.availabilityLabel : t.unavailableNow;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: homeDark,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFB91C1C), Color(0xFF991B1B)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFD32F2F).withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Text(
-                  bloodType,
-                  textDirection: TextDirection.ltr,
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: homeCrimson,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              bloodType,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.yourBloodType,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isAvailable
-                                ? const Color(0xFF287447)
-                                : AppColors.muted,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            isAvailable
-                                ? t.availabilityLabel
-                                : t.unavailableNow,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (loading)
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(end: 6),
-                  child: SizedBox.square(
-                    dimension: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                const SizedBox(height: 1),
+                Text(
+                  formatLastDonationRelative(lastDonationAt, lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFFA8A29E),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
-              Switch.adaptive(
-                key: const Key('home-availability'),
-                value: isAvailable,
-                onChanged: loading ? null : onChanged,
-                activeTrackColor: const Color(0xFF287447),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 26,
+                child: loading
+                    ? const Center(
+                        child: SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                      )
+                    : Transform.scale(
+                        scale: 0.85,
+                        child: Switch.adaptive(
+                          key: const Key('home-availability'),
+                          value: isAvailable,
+                          onChanged: onChanged,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: homeCrimson,
+                          inactiveThumbColor: Colors.white,
+                          inactiveTrackColor: const Color(0xFF3F3A38),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                statusCaption,
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Color(0xFFD6D3D1),
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ],
           ),
-          if (lastDonationAt != null) ...[
-            const SizedBox(height: 8),
-            const Divider(height: 1, thickness: 1, color: AppColors.border),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _readinessText(lang, clampedRemaining, eligible),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: eligible ? AppColors.success : AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: elapsed / 60,
-                    minHeight: 4,
-                    borderRadius: BorderRadius.circular(999),
-                    color: eligible ? AppColors.success : AppColors.red,
-                    backgroundColor: AppColors.subtle,
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
-  }
-
-  String _readinessText(String lang, num clampedRemaining, bool eligible) {
-    if (lang == 'ar') {
-      return eligible
-          ? 'مؤهل للتبرع الآن'
-          : 'متبقي $clampedRemaining يوم للتبرع القادم';
-    }
-    return eligible
-        ? 'Eligible to donate now'
-        : '$clampedRemaining days left for next donation';
   }
 }
 
@@ -209,283 +174,304 @@ class UrgentRequestCard extends StatelessWidget {
     required this.request,
     required this.onDonate,
     required this.onShare,
+    this.onCall,
     this.onReport,
     this.onViewMine,
+    this.distanceKm,
+    this.canDonate = true,
   });
   final BloodRequest request;
   final VoidCallback onDonate, onShare;
-  final VoidCallback? onReport, onViewMine;
+  final VoidCallback? onCall, onReport, onViewMine;
+  final double? distanceKm;
+  final bool canDonate;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
-    const muted = Color(0xFFC8BFBD);
     final pledged = request.myPledge == PledgeStatus.onTheWay;
-    final total = request.bagsNeeded.clamp(1, 12);
+    final total = request.bagsNeeded.clamp(1, 20);
     final done = request.bagsCollected.clamp(0, total);
-    return FeedCard(
-      dark: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.redOnDark,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  '${urgencyLabel(t, request.urgency)} · ${t.closestRequest}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              if (request.deadline != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFF504747)),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    timeLeftLabel(t, request.deadline!, DateTime.now()),
-                    style: const TextStyle(
-                      color: muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-            ],
+    final remaining = (total - done).clamp(0, total);
+    final progress = (done / total).clamp(0.0, 1.0);
+    final subtitleParts = <String>[
+      if (request.governorate != null) request.governorate!.of(lang),
+      if (distanceKm != null)
+        lang == 'ar' ? '${_km(distanceKm!)} كم منك' : '${_km(distanceKm!)} km away'
+      else if (request.district != null && request.district!.of(lang).isNotEmpty)
+        request.district!.of(lang),
+    ];
+    final providedText = lang == 'ar'
+        ? 'تم توفير $done من $total أكياس'
+        : '$done of $total bags collected';
+    final remainingText = lang == 'ar' ? 'متبقي $remaining' : '$remaining left';
+    final callLabel = lang == 'ar' ? 'اتصل' : 'Call';
+    final primaryLabel = request.isMine
+        ? t.viewMyRequests
+        : pledged
+        ? t.viewPledge
+        : (lang == 'ar' ? 'هتبرع' : t.iWillDonate);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEAE6E2), width: 0.7),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                request.bloodType,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                  color: AppColors.redOnDark,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 48,
-                  height: 1.15,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.bagsNeeded(request.bagsNeeded),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15.5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: homeCrimson,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      urgencyLabel(t, request.urgency),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      key: const ValueKey('urgent-hospital'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.local_hospital_outlined,
-                          color: muted,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            request.hospitalName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppIcon(
-                          AppIcons.locationPin,
-                          color: muted,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            [
-                                  request.district?.of(lang),
-                                  request.governorate?.of(lang),
-                                ]
-                                .whereType<String>()
-                                .where((e) => e.isNotEmpty)
-                                .join(' \u2022 '),
-                            style: const TextStyle(color: muted, fontSize: 12),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (request.isVerified) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        t.hospitalVerified,
-                        style: const TextStyle(color: muted, fontSize: 12),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (var index = 0; index < total; index++)
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    margin: EdgeInsetsDirectional.only(
-                      end: index == total - 1 ? 0 : 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: index < done
-                          ? AppColors.redOnDark
-                          : const Color(0xFF403636),
-                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  t.collectedOf(request.bagsCollected, request.bagsNeeded),
-                  style: const TextStyle(color: muted, fontSize: 12),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  t.onTheWayCount(request.onTheWayCount),
-                  style: const TextStyle(color: muted, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-          if ((request.notes ?? '').trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              request.notes!.trim(),
-              key: const ValueKey('urgent-notes'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: muted, fontSize: 12, height: 1.6),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: AppColors.redGradient,
-                      borderRadius: BorderRadius.circular(AppRadii.button),
+                  if (request.deadline != null) ...[
+                    const Icon(
+                      Icons.access_time_rounded,
+                      color: Colors.white,
+                      size: 14,
                     ),
-                    child: ElevatedButton(
-                      onPressed: request.isMine ? onViewMine : onDonate,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        elevation: 0,
-                        disabledBackgroundColor: const Color(0xFF403636),
-                        disabledForegroundColor: Colors.white,
+                    const SizedBox(width: 5),
+                    Text(
+                      timeLeftLabel(t, request.deadline!, DateTime.now()),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const AppIcon(
-                            AppIcons.bloodDropFilled,
-                            color: Colors.white,
-                            size: 20,
+                    ),
+                  ],
+                  if (onReport != null) ...[
+                    const SizedBox(width: 4),
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: PopupMenuButton<String>(
+                        key: Key('urgent-menu-${request.id}'),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.more_vert_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        onSelected: (v) =>
+                            v == 'share' ? onShare() : onReport!(),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'share',
+                            child: Text(t.shareRequest),
                           ),
-                          const SizedBox(width: 9),
-                          Flexible(
-                            child: Text(
-                              request.isMine
-                                  ? t.viewMyRequests
-                                  : pledged
-                                  ? t.viewPledge
-                                  : t.iWillDonate,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
+                          PopupMenuItem(
+                            value: 'report',
+                            child: Text(t.reportAction),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 44,
-                width: 44,
-                child: OutlinedButton(
-                  onPressed: onShare,
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    side: const BorderSide(color: Color(0xFF504747)),
-                  ),
-                  child: AppIcon(
-                    AppIcons.share,
-                    color: Colors.white,
-                    semanticLabel: t.shareRequest,
-                  ),
-                ),
-              ),
-              if (onReport != null)
-                PopupMenuButton<String>(
-                  key: Key('urgent-menu-${request.id}'),
-                  iconColor: Colors.white,
-                  onSelected: (_) => onReport!(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: 'report', child: Text(t.reportAction)),
                   ],
-                ),
-            ],
-          ),
-        ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: homeBlushBg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          request.bloodType,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: homeCrimson,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              request.hospitalName,
+                              key: const ValueKey('urgent-hospital'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: homeDark,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (subtitleParts.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                subtitleParts.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if ((request.notes ?? '').trim().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      request.notes!.trim(),
+                      key: const ValueKey('urgent-notes'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 13),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          providedText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: homeDark,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        remainingText,
+                        style: const TextStyle(
+                          color: homeCrimson,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: progress == 0 ? 0.06 : progress,
+                      minHeight: 5,
+                      backgroundColor: const Color(0xFFEFECE9),
+                      color: homeCrimson,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            onPressed: request.isMine
+                                ? onViewMine
+                                : (pledged || canDonate ? onDonate : null),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: homeCrimson,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: const Color(0xFFE7E4E0),
+                              disabledForegroundColor: AppColors.muted,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              primaryLabel,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            onPressed: onCall ?? onDonate,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: homeDark,
+                              side: const BorderSide(
+                                color: Color(0xFFDFDBD6),
+                                width: 0.75,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            icon: const Icon(Icons.phone_outlined, size: 16),
+                            label: Text(
+                              callLabel,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -501,6 +487,7 @@ class CompactRequestCard extends StatelessWidget {
     this.onShare,
     this.onReport,
     this.distanceKm,
+    this.canDonate = true,
   });
   final BloodRequest request;
   final VoidCallback onDonate;
@@ -509,206 +496,178 @@ class CompactRequestCard extends StatelessWidget {
   /// Straight-line distance from the phone to the hospital pin, only set after
   /// the user opted in to sorting by distance.
   final double? distanceKm;
+  final bool canDonate;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
-    final urgent = request.urgency == Urgency.critical;
     final pledged = request.myPledge == PledgeStatus.onTheWay;
-    final label = pledged ? t.viewPledge : t.donateAction;
-    final progress = (request.bagsCollected / request.bagsNeeded.clamp(1, 20))
-        .clamp(0.0, 1.0);
-    return FeedCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: urgent
-                      ? const LinearGradient(
-                          colors: [Color(0xFFB91C1C), Color(0xFF991B1B)],
-                        )
-                      : null,
-                  color: urgent ? null : AppColors.red.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  request.bloodType,
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    color: urgent ? Colors.white : AppColors.red,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            t.bagsNeeded(request.bagsNeeded),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        if (request.urgency != Urgency.scheduled) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: urgent
-                                  ? AppColors.red.withValues(alpha: 0.1)
-                                  : AppColors.subtle,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '● ${urgencyLabel(t, request.urgency)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: urgent ? AppColors.red : AppColors.ink,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.local_hospital_outlined,
-                          size: 14,
-                          color: AppColors.muted,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${request.hospitalName} · ${placeLine(request, lang)}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                              if (distanceKm != null)
-                                Text(
-                                  // Pins are volunteer-edited map data; say so unless a
-                                  // reviewer confirmed this one.
-                                  (request.hospitalLocation?.isVerified ??
-                                          false)
-                                      ? t.distanceApprox(_km(distanceKm!))
-                                      : t.distanceApproxUnreviewed(
-                                          _km(distanceKm!),
-                                        ),
-                                  key: const Key('distance-label'),
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (onShare != null || (onReport != null && !request.isMine))
-                PopupMenuButton<String>(
-                  key: Key('request-menu-${request.id}'),
-                  padding: EdgeInsets.zero,
-                  onSelected: (v) =>
-                      v == 'share' ? onShare?.call() : onReport?.call(),
-                  itemBuilder: (_) => [
-                    if (onShare != null)
-                      PopupMenuItem(
-                        value: 'share',
-                        child: Text(t.shareRequest),
-                      ),
-                    if (onReport != null && !request.isMine)
-                      PopupMenuItem(
-                        value: 'report',
-                        child: Text(t.reportAction),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LinearProgressIndicator(
-            value: progress,
-            minHeight: 5,
-            borderRadius: BorderRadius.circular(999),
-            backgroundColor: AppColors.subtle,
-            color: urgent ? AppColors.red : AppColors.ink,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 42,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: (urgent && !request.isMine)
-                    ? AppColors.redGradient
-                    : null,
-                borderRadius: BorderRadius.circular(AppRadii.button),
-              ),
-              child: ElevatedButton(
-                onPressed: request.isMine ? null : onDonate,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: (urgent && !request.isMine)
-                      ? Colors.transparent
-                      : urgent
-                      ? AppColors.red
-                      : AppColors.ink,
-                  shadowColor: (urgent && !request.isMine)
-                      ? Colors.transparent
-                      : null,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.border,
-                  disabledForegroundColor: AppColors.muted,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-            ),
+    final label = pledged
+        ? t.viewPledge
+        : (lang == 'ar' ? 'هتبرع' : t.donateAction);
+    final headerText = request.deadline != null
+        ? timeLeftLabel(t, request.deadline!, DateTime.now())
+        : urgencyLabel(t, request.urgency);
+    final subtitleParts = <String>[
+      t.bagsNeeded(request.bagsNeeded),
+      if (distanceKm != null)
+        lang == 'ar' ? '${_km(distanceKm!)} كم منك' : '${_km(distanceKm!)} km away'
+      else if (placeLine(request, lang).isNotEmpty)
+        placeLine(request, lang),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEAE6E2), width: 0.7),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15.5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: homeDark,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7.5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      headerText,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (onShare != null || (onReport != null && !request.isMine))
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: PopupMenuButton<String>(
+                        key: Key('request-menu-${request.id}'),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.more_horiz_rounded,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
+                        onSelected: (v) =>
+                            v == 'share' ? onShare?.call() : onReport?.call(),
+                        itemBuilder: (_) => [
+                          if (onShare != null)
+                            PopupMenuItem(
+                              value: 'share',
+                              child: Text(t.shareRequest),
+                            ),
+                          if (onReport != null && !request.isMine)
+                            PopupMenuItem(
+                              value: 'report',
+                              child: Text(t.reportAction),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: homeBlushBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      request.bloodType,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: homeCrimson,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.hospitalName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: homeDark,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitleParts.join(' · '),
+                          key: distanceKm != null
+                              ? const Key('distance-label')
+                              : null,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 38,
+                    child: FilledButton(
+                      onPressed: request.isMine
+                          ? null
+                          : (pledged || canDonate ? onDonate : null),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: homeDark,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: const Color(0xFFE7E4E0),
+                        disabledForegroundColor: AppColors.muted,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

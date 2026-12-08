@@ -152,12 +152,10 @@ void configureDependencies({
   getIt
     ..registerLazySingleton(() => FeedRemoteDataSource(getIt()))
     ..registerLazySingleton<FeedRepository>(() => FeedRepositoryImpl(getIt()))
-    ..registerLazySingleton(() => GetHome(getIt()))
     ..registerLazySingleton(() => GetFeed(getIt()))
     ..registerLazySingleton(() => GetPosts(getIt()))
     ..registerLazySingleton(
       () => FeedCubit(
-        getIt(),
         getIt(),
         getIt(),
         getIt(),

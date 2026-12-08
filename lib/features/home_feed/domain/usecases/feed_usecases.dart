@@ -6,13 +6,6 @@ import '../../../blood_request/domain/entities/blood_request.dart';
 import '../entities/home_data.dart';
 import '../repositories/feed_repository.dart';
 
-class GetHome implements UseCase<HomeData, NoParams> {
-  GetHome(this.repository);
-  final FeedRepository repository;
-  @override
-  Future<Either<Failure, HomeData>> call(NoParams p) => repository.home();
-}
-
 class GetFeed implements UseCase<PagedList<BloodRequest>, FeedPageParams> {
   GetFeed(this.repository);
   final FeedRepository repository;

@@ -12,9 +12,6 @@ class FeedRepositoryImpl implements FeedRepository {
   final FeedRemoteDataSource remote;
 
   @override
-  Future<Either<Failure, HomeData>> home() => safeCall(remote.home);
-
-  @override
   Future<Either<Failure, PagedList<BloodRequest>>> feed(
     FeedQuery query, {
     String? cursor,

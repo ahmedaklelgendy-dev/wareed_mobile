@@ -25,10 +25,14 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/complete_profile_page.dart';
+import '../../features/hospitals/presentation/cubit/hospital_list_cubit.dart';
+import '../../features/hospitals/presentation/pages/hospitals_page.dart';
 import '../../features/home_feed/presentation/pages/home_tabs_page.dart';
 import '../../features/donations/domain/usecases/donations_usecases.dart';
 import '../../features/donations/presentation/cubit/donation_details_cubit.dart';
+import '../../features/donations/presentation/cubit/donations_cubit.dart';
 import '../../features/donations/presentation/pages/donation_details_page.dart';
+import '../../features/donations/presentation/pages/donations_tab.dart';
 import '../../features/blood_request/presentation/pages/blood_request_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
@@ -137,6 +141,13 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
           builder: (context, state) => const MyRequestsPage(),
         ),
         GoRoute(
+          path: '/notifications',
+          builder: (context, state) => BlocProvider(
+            create: (_) => getIt<NotificationsCubit>(),
+            child: const NotificationsPageView(),
+          ),
+        ),
+        GoRoute(
           path: '/profile',
           builder: (context, state) => const ProfilePage(),
         ),
@@ -168,6 +179,36 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
       ),
     ),
     GoRoute(
+      path: '/hospitals',
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<HospitalListCubit>(),
+        child: const HospitalsPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/donations',
+      builder: (context, state) {
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              isAr ? 'التبرعات' : 'Donations',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+          ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 512),
+              child: BlocProvider(
+                create: (_) => getIt<DonationsCubit>()..load(),
+                child: const DonationsTab(),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+    GoRoute(
       path: '/donations/:id',
       builder: (context, state) => BlocProvider(
         create: (_) => DonationDetailsCubit(
@@ -180,13 +221,6 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
     GoRoute(
       path: '/my-donations',
       builder: (context, state) => const MyDonationsPage(),
-    ),
-    GoRoute(
-      path: '/notifications',
-      builder: (context, state) => BlocProvider(
-        create: (_) => getIt<NotificationsCubit>(),
-        child: const NotificationsPageView(),
-      ),
     ),
     GoRoute(
       path: '/request-details/:id',

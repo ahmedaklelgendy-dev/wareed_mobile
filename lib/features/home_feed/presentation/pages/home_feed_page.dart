@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/device_location.dart';
+import '../../../../core/utils/maps_launcher.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/failure_message.dart';
@@ -18,6 +20,7 @@ import '../../../../core/utils/push_registrar.dart';
 import '../../domain/entities/home_data.dart';
 import '../cubit/feed_cubit.dart';
 import '../widgets/feed_cards.dart';
+import '../widgets/home_redesign_widgets.dart';
 import '../widgets/pledge_sheet.dart';
 
 class HomeFeedPage extends StatefulWidget {
@@ -54,11 +57,142 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
   }
 
   final _urgentIndex = ValueNotifier<int>(0);
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _selectedBloodType;
 
   @override
   void dispose() {
     _urgentIndex.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _callOrDonate(BloodRequest r) async {
+    final phone = r.contactPhone?.trim();
+    if (phone != null && phone.isNotEmpty) {
+      final uri = Uri(scheme: 'tel', path: phone);
+      try {
+        if (await launchUrl(uri)) return;
+      } catch (_) {}
+    }
+    await _donate(r);
+  }
+
+  void _openFilterSheet(FeedState feed, List<String> filterLabels) {
+    final t = AppLocalizations.of(context)!;
+    final lang = Localizations.localeOf(context).languageCode;
+    final selected = _filters.indexOf(feed.query.filter);
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              lang == 'ar' ? 'تصفية الطلبات' : 'Filter requests',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: homeDark,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var index = 0; index < _filters.length; index++)
+                  ChoiceChip(
+                    label: Text(filterLabels[index]),
+                    selected: selected == index,
+                    showCheckmark: false,
+                    selectedColor: homeDark,
+                    backgroundColor: homeSoftBg,
+                    labelStyle: TextStyle(
+                      color: selected == index ? Colors.white : homeDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: const StadiumBorder(),
+                    side: BorderSide.none,
+                    onSelected: (_) {
+                      Navigator.pop(sheetContext);
+                      context.read<FeedCubit>().load(
+                        FeedQuery(filter: _filters[index]),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColors.border),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                _sortByDistance
+                    ? Icons.near_me_rounded
+                    : Icons.near_me_outlined,
+                color: homeCrimson,
+              ),
+              title: Text(
+                _sortByDistance ? t.sortByDistanceOn : t.sortByDistance,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+              trailing: Switch.adaptive(
+                value: _sortByDistance,
+                activeTrackColor: homeCrimson,
+                onChanged: (_) {
+                  Navigator.pop(sheetContext);
+                  _toggleDistance();
+                },
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _toggleDistance();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openNearbyMap(List<BloodRequest> allRequests) async {
+    if (!_sortByDistance) {
+      await _toggleDistance();
+      return;
+    }
+    final withPin = allRequests
+        .where((r) => r.hospitalLocation != null)
+        .toList();
+    if (withPin.isNotEmpty) {
+      final loc = withPin.first.hospitalLocation!;
+      await getIt<MapsLauncher>().openCoordinates(loc.latitude, loc.longitude);
+    } else {
+      await _toggleDistance();
+    }
   }
 
   Future<void> _toggleDistance() async {
@@ -113,8 +247,19 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) getIt<PushRegistrar>().onSignedIn();
     });
+    _prefetchLocationIfPermitted();
     context.read<ProfileCubit>().load(reuseExisting: true);
     context.read<FeedCubit>().load();
+  }
+
+  Future<void> _prefetchLocationIfPermitted() async {
+    final loc = getIt<DeviceLocation>();
+    if (loc is! GeolocatorDeviceLocation) return;
+    final r = await loc.currentIfPermitted();
+    if (!mounted || r.outcome != LocationOutcome.ok) return;
+    setState(() {
+      _position = (lat: r.latitude!, lon: r.longitude!);
+    });
   }
 
   Future<void> _donate(BloodRequest r) async {
@@ -252,19 +397,51 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
     ];
     final profile = context.watch<ProfileCubit>().state.profile;
     final feed = context.watch<FeedCubit>().state;
-    final home = feed.home;
-    final selected = _filters.indexOf(feed.query.filter);
-    final urgentRequests = feed.query.filter == RequestFilter.all
-        ? <int, BloodRequest>{
-            if (home?.closestUrgent case final request?) request.id: request,
-            for (final request in feed.requests)
-              if (request.urgency == Urgency.critical &&
-                  request.status == RequestStatus.open)
-                request.id: request,
-          }.values.toList()
-        : <BloodRequest>[];
+    final lang = Localizations.localeOf(context).languageCode;
+    final unread = profile?.unreadNotifications ?? 0;
+
+    final districtText = profile?.district?.of(lang);
+    final governorateText = profile?.governorate?.of(lang);
+    final locationParts = <String>[
+      if (districtText != null && districtText.isNotEmpty) districtText,
+      if (governorateText != null && governorateText.isNotEmpty)
+        governorateText,
+    ];
+    final locationLabel = locationParts.isNotEmpty
+        ? locationParts.join('، ')
+        : (lang == 'ar' ? 'اختر منطقتك' : 'Select your area');
+
+    final urgentMap = <int, BloodRequest>{};
+    if (feed.query.filter == RequestFilter.all) {
+      for (final request in feed.requests) {
+        if (request.urgency == Urgency.critical &&
+            request.status == RequestStatus.open) {
+          urgentMap[request.id] = request;
+        }
+      }
+    }
+    final urgentRequests = urgentMap.values
+        .where(
+          (r) => matchesHomeSearch(
+            r,
+            query: _searchQuery,
+            bloodType: _selectedBloodType,
+            lang: lang,
+          ),
+        )
+        .toList();
     final urgentIds = urgentRequests.map((r) => r.id).toSet();
-    var list = feed.requests.where((r) => !urgentIds.contains(r.id)).toList();
+    var list = feed.requests
+        .where((r) => !urgentIds.contains(r.id))
+        .where(
+          (r) => matchesHomeSearch(
+            r,
+            query: _searchQuery,
+            bloodType: _selectedBloodType,
+            lang: lang,
+          ),
+        )
+        .toList();
     if (_sortByDistance && _position != null) {
       // Stable: requests without a hospital pin keep their order, at the end.
       final indexed = [for (var i = 0; i < list.length; i++) (i, list[i])];
@@ -278,6 +455,12 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
       });
       list = [for (final e in indexed) e.$2];
     }
+    final allVisibleRequests = [...urgentRequests, ...list];
+    final userGovId = profile?.governorateId;
+    final nearbyCount = (userGovId != null && userGovId.isNotEmpty)
+        ? allVisibleRequests.where((r) => r.governorateId == userGovId).length
+        : allVisibleRequests.length;
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 512),
@@ -297,52 +480,33 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 10, bottom: 20),
+              padding: const EdgeInsets.only(top: 10, bottom: 24),
               children:
                   <Widget>[
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (
-                                var index = 0;
-                                index < _filters.length;
-                                index++
-                              )
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 8,
-                                  ),
-                                  child: ChoiceChip(
-                                    label: Text(filterLabels[index]),
-                                    selected: selected == index,
-                                    showCheckmark: false,
-                                    selectedColor: AppColors.ink,
-                                    backgroundColor: Colors.white,
-                                    labelStyle: TextStyle(
-                                      color: selected == index
-                                          ? Colors.white
-                                          : AppColors.muted,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    shape: const StadiumBorder(),
-                                    side: BorderSide(
-                                      color: selected == index
-                                          ? AppColors.ink
-                                          : AppColors.border,
-                                    ),
-                                    onSelected: (_) =>
-                                        context.read<FeedCubit>().load(
-                                          FeedQuery(filter: _filters[index]),
-                                        ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                        HomeTopHeader(
+                          locationLabel: locationLabel,
+                          unreadNotifications: unread,
+                          onLocationTap: _chooseLocation,
+                          onNotificationsTap: () => context.go('/notifications'),
                         ),
-                        const SizedBox(height: 12),
-                        if (home != null && profile != null) ...[
+                        const SizedBox(height: 14),
+                        HomeSearchBar(
+                          controller: _searchController,
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                          onFilterTap: () =>
+                              _openFilterSheet(feed, filterLabels),
+                          hasActiveFilter:
+                              feed.query.filter != RequestFilter.all ||
+                              _sortByDistance,
+                        ),
+                        const SizedBox(height: 14),
+                        BloodTypeChipsRow(
+                          selectedBloodType: _selectedBloodType,
+                          onSelected: (bt) =>
+                              setState(() => _selectedBloodType = bt),
+                        ),
+                        const SizedBox(height: 14),
+                        if (profile != null) ...[
                           DonationReadinessCard(
                             isAvailable: profile.isAvailable,
                             bloodType: profile.bloodType,
@@ -350,8 +514,63 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                             onChanged: _setAvailability,
                             lastDonationAt: profile.lastDonationAt,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                         ],
+                        HomeQuickActionsRow(
+                          onRequestBlood: () => context.push('/blood-request'),
+                          onDonate: () => context.push('/donations'),
+                          onHospitals: () => context.push('/hospitals'),
+                          onMyRequests: () => context.go('/requests'),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              lang == 'ar' ? 'طلبات عاجلة' : 'Urgent requests',
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w600,
+                                color: homeDark,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _selectedBloodType = null;
+                                  _searchQuery = '';
+                                  _searchController.clear();
+                                });
+                                context.read<FeedCubit>().load(
+                                  FeedQuery(
+                                    filter:
+                                        feed.query.filter ==
+                                            RequestFilter.urgent
+                                        ? RequestFilter.all
+                                        : RequestFilter.urgent,
+                                  ),
+                                );
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: homeCrimson,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                feed.query.filter == RequestFilter.urgent
+                                    ? t.showAllRequests
+                                    : (lang == 'ar' ? 'عرض الكل' : 'See all'),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 10),
                         if (urgentRequests.isNotEmpty) ...[
                           LayoutBuilder(
@@ -403,10 +622,18 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                                                       : 1),
                                               child: UrgentRequestCard(
                                                 request: urgent,
+                                                canDonate:
+                                                    profile?.isAvailable ??
+                                                    true,
+                                                distanceKm: _position != null
+                                                    ? _distanceTo(urgent)
+                                                    : null,
                                                 onDonate: () => _donate(urgent),
+                                                onCall: () =>
+                                                    _callOrDonate(urgent),
                                                 onShare: () => _share(urgent),
                                                 onViewMine: () =>
-                                                    context.push('/requests'),
+                                                    context.go('/requests'),
                                                 onReport: urgent.isMine
                                                     ? null
                                                     : () => _report(
@@ -458,7 +685,7 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                                                     0,
                                                     urgentRequests.length - 1,
                                                   )
-                                              ? AppColors.red
+                                              ? homeCrimson
                                               : AppColors.border,
                                           borderRadius: BorderRadius.circular(
                                             4,
@@ -469,49 +696,11 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                         ],
-                        if (list.length > 1 || _sortByDistance)
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton.icon(
-                              key: const Key('sort-distance'),
-                              onPressed: _locating ? null : _toggleDistance,
-                              icon: _locating
-                                  ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Icon(
-                                      _sortByDistance
-                                          ? Icons.near_me_rounded
-                                          : Icons.near_me_outlined,
-                                      size: 18,
-                                    ),
-                              label: Text(
-                                _sortByDistance
-                                    ? '${t.sortByDistanceOn} · ${t.sortByDistanceOff}'
-                                    : t.sortByDistance,
-                              ),
-                            ),
-                          ),
-                        if (_sortByDistance)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              t.distanceNote,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 8),
                         if (feed.status == FeedStatus.loading &&
-                            feed.home == null)
+                            feed.requests.isEmpty &&
+                            feed.posts.isEmpty)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 30),
                             child: Center(child: CircularProgressIndicator()),
@@ -530,7 +719,8 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                           for (final r in list) ...[
                             CompactRequestCard(
                               request: r,
-                              distanceKm: _sortByDistance
+                              canDonate: profile?.isAvailable ?? true,
+                              distanceKm: _position != null
                                   ? _distanceTo(r)
                                   : null,
                               onDonate: () => _donate(r),
@@ -538,9 +728,19 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                               onReport: () =>
                                   _report(ReportTarget.request, r.id),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                           ],
-                          if (feed.query.filter == RequestFilter.all)
+                          const SizedBox(height: 6),
+                          NearbyMapPreviewSection(
+                            nearbyCount: nearbyCount,
+                            governorateName: governorateText,
+                            loading: _locating,
+                            onOpenMap: () => _openNearbyMap(allVisibleRequests),
+                          ),
+                          const SizedBox(height: 16),
+                          if (feed.query.filter == RequestFilter.all &&
+                              _searchQuery.trim().isEmpty &&
+                              _selectedBloodType == null)
                             for (final post in feed.posts) ...[
                               CommunityPostCard(
                                 post: post,

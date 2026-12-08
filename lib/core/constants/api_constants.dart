@@ -26,8 +26,7 @@ abstract final class ApiConstants {
       '$governorates/${Uri.encodeComponent(governorateId)}/districts';
   static const hospitals = '/hospitals';
 
-  // Home and blood requests.
-  static const home = '/home';
+  // Blood requests.
   static const requests = '/requests';
   static const myRequests = '/requests/mine';
   static const myPledges = '/pledges/mine';

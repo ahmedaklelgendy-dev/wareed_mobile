@@ -1,3 +1,4 @@
+import 'package:damy/core/constants/api_constants.dart';
 import 'package:damy/core/errors/failures.dart';
 import 'package:damy/core/network/api_client.dart';
 import 'package:damy/core/storage/token_store.dart';
@@ -144,14 +145,10 @@ void main() {
       },
     );
 
-    test('home parses readiness without inventing eligibility', () async {
-      stubHome(backend);
-      final home = (await FeedRepositoryImpl(
-        FeedRemoteDataSource(api),
-      ).home()).getOrElse((_) => throw StateError('failed'));
-      expect(home.readiness.isAvailable, isTrue);
-      expect(home.readiness.donationsCount, 0);
-      expect(home.closestUrgent, isNull);
+    test('profile carries unread count', () async {
+      stubHome(backend, unread: 2);
+      final me = await api.get(ApiConstants.profile);
+      expect(me['unreadNotifications'], 2);
     });
 
     test(

@@ -24,6 +24,24 @@ abstract interface class DeviceLocation {
 class GeolocatorDeviceLocation implements DeviceLocation {
   const GeolocatorDeviceLocation();
 
+  /// Silently reads the current position ONLY if location service is enabled
+  /// and permission was already granted (never prompts the user).
+  Future<DeviceLocationResult> currentIfPermitted() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return const DeviceLocationResult.failed(LocationOutcome.serviceOff);
+      }
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return const DeviceLocationResult.failed(LocationOutcome.denied);
+      }
+      return await _readPosition();
+    } catch (_) {
+      return const DeviceLocationResult.failed(LocationOutcome.failed);
+    }
+  }
+
   @override
   Future<DeviceLocationResult> current() async {
     try {
@@ -41,14 +59,26 @@ class GeolocatorDeviceLocation implements DeviceLocation {
           permission == LocationPermission.unableToDetermine) {
         return const DeviceLocationResult.failed(LocationOutcome.denied);
       }
+      return await _readPosition();
+    } catch (_) {
+      return const DeviceLocationResult.failed(LocationOutcome.failed);
+    }
+  }
+
+  Future<DeviceLocationResult> _readPosition() async {
+    try {
       final p = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
+          accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 12),
         ),
       );
       return DeviceLocationResult.ok(p.latitude, p.longitude);
     } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) {
+        return DeviceLocationResult.ok(last.latitude, last.longitude);
+      }
       return const DeviceLocationResult.failed(LocationOutcome.failed);
     }
   }

@@ -71,6 +71,24 @@ void main() {
       }),
     );
     backend.on(
+      'GET /posts',
+      (_) => FakeReply({
+        'items': [
+          {
+            'id': 1,
+            'authorId': 3,
+            'authorName': 'محمد',
+            'text': 'تبرعت النهارده وحاسس بسعادة كبيرة.',
+            'createdAt': '2026-11-23T08:00:00.000Z',
+            'likes': 4,
+            'dislikes': 1,
+            'myReaction': 'like',
+          },
+        ],
+        'nextBefore': null,
+      }),
+    );
+    backend.on(
       'GET /requests',
       (_) => FakeReply({
         'items': [urgent, other],

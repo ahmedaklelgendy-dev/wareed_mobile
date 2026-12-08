@@ -12,13 +12,14 @@ class UserProfile extends Equatable {
     required this.notificationsEnabled,
     required this.donationsCount,
     required this.createdAt,
+    this.unreadNotifications = 0,
     this.governorateId,
     this.districtId,
     this.governorate,
     this.district,
     this.lastDonationAt,
   });
-  final int id, donationsCount;
+  final int id, donationsCount, unreadNotifications;
   final String name, phone, bloodType;
   final bool isAvailable, notificationsEnabled;
   final String? governorateId, districtId;
@@ -37,6 +38,7 @@ class UserProfile extends Equatable {
     isAvailable,
     notificationsEnabled,
     donationsCount,
+    unreadNotifications,
     createdAt,
     governorateId,
     districtId,

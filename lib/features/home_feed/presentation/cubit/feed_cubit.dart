@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
-import '../../../../core/usecase/usecase.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
 import '../../../blood_request/domain/usecases/blood_request_usecases.dart';
 import '../../../community/domain/usecases/community_usecases.dart';
@@ -19,7 +18,6 @@ class FeedState extends Equatable {
   const FeedState({
     this.status = FeedStatus.loading,
     this.query = const FeedQuery(),
-    this.home,
     this.requests = const [],
     this.posts = const [],
     this.requestsNext,
@@ -31,7 +29,6 @@ class FeedState extends Equatable {
   });
   final FeedStatus status;
   final FeedQuery query;
-  final HomeData? home;
   final List<BloodRequest> requests;
   final List<CommunityPost> posts;
 
@@ -49,7 +46,6 @@ class FeedState extends Equatable {
   FeedState copyWith({
     FeedStatus? status,
     FeedQuery? query,
-    HomeData? home,
     List<BloodRequest>? requests,
     List<CommunityPost>? posts,
     String? requestsNext,
@@ -63,7 +59,6 @@ class FeedState extends Equatable {
   }) => FeedState(
     status: status ?? this.status,
     query: query ?? this.query,
-    home: home ?? this.home,
     requests: requests ?? this.requests,
     posts: posts ?? this.posts,
     requestsNext: clearRequestsNext
@@ -80,7 +75,6 @@ class FeedState extends Equatable {
   List<Object?> get props => [
     status,
     query,
-    home,
     requests,
     posts,
     requestsNext,
@@ -94,7 +88,6 @@ class FeedState extends Equatable {
 
 class FeedCubit extends Cubit<FeedState> {
   FeedCubit(
-    this._home,
     this._feed,
     this._posts,
     this._pledge,
@@ -104,7 +97,6 @@ class FeedCubit extends Cubit<FeedState> {
     this._deletePost,
     this._report,
   ) : super(const FeedState());
-  final GetHome _home;
   final GetFeed _feed;
   final GetPosts _posts;
   final PledgeToDonate _pledge;
@@ -119,33 +111,30 @@ class FeedCubit extends Cubit<FeedState> {
     final q = query ?? state.query;
     emit(state.copyWith(status: FeedStatus.loading, query: q));
     final results = await (
-      _home(const NoParams()),
       _feed(FeedPageParams(q)),
+      _posts(null),
     ).wait;
     if (isClosed || session != _session || state.query != q) return;
-    final home = results.$1;
-    final feed = results.$2;
+    final feed = results.$1;
+    final postsResult = results.$2;
     final failure =
-        home.fold((f) => f, (_) => null) ?? feed.fold((f) => f, (_) => null);
+        feed.fold((f) => f, (_) => null) ??
+        postsResult.fold((f) => f, (_) => null);
     if (failure != null) {
       emit(state.copyWith(status: FeedStatus.failure, failure: failure));
       return;
     }
-    final homeData = home.getOrElse((_) => throw StateError('unreachable'));
     final page = feed.getOrElse((_) => throw StateError('unreachable'));
-    final posts = homeData.posts;
+    final postsPage = postsResult.getOrElse((_) => throw StateError('unreachable'));
+    final posts = postsPage.items;
     emit(
       FeedState(
         status: FeedStatus.ready,
         query: q,
-        home: homeData,
         requests: page.items,
         posts: q.filter == RequestFilter.all ? posts : const [],
         requestsNext: page.next,
-        postsNext:
-            q.filter == RequestFilter.all && posts.length >= homePostsPageSize
-            ? posts.last.id.toString()
-            : null,
+        postsNext: q.filter == RequestFilter.all ? postsPage.next : null,
       ),
     );
   }

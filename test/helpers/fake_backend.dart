@@ -181,7 +181,10 @@ void stubHome(
   int unread = 0,
 }) {
   final list = requests ?? [requestJson(id: 8, hospital: 'مستشفى المنصورة')];
-  b.on('GET /profile', (_) => FakeReply(meJson()));
+  b.on(
+    'GET /profile',
+    (_) => FakeReply({...meJson(), 'unreadNotifications': unread}),
+  );
   b.on('GET /profile/donations', (_) => FakeReply(<Object?>[]));
   b.on(
     'GET /home',
@@ -201,5 +204,9 @@ void stubHome(
   b.on(
     'GET /requests',
     (_) => FakeReply({'items': list, 'nextBefore': null, 'nextCursor': null}),
+  );
+  b.on(
+    'GET /posts',
+    (_) => FakeReply({'items': posts, 'nextBefore': null, 'nextCursor': null}),
   );
 }

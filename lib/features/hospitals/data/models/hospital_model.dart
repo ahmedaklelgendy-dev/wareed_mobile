@@ -10,6 +10,7 @@ class HospitalModel extends Hospital {
     required super.isVerified,
     super.districtId,
     super.creditsOpenStreetMap,
+    super.activeCasesCount,
   });
 
   factory HospitalModel.fromJson(Map<String, dynamic> j) => HospitalModel(
@@ -21,6 +22,9 @@ class HospitalModel extends Hospital {
     longitude: (j['longitude'] as num).toDouble(),
     isVerified: j['isVerified'] as bool? ?? false,
     creditsOpenStreetMap: j['dataCredit'] == 'openstreetmap',
+    activeCasesCount:
+        (j['activeRequestsCount'] ?? j['openRequestsCount'] ?? j['casesCount'])
+            as int?,
   );
 
   /// `hospitalLocation` on a blood request, or null when it has none.

@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
-import '../../../../core/constants/feature_flags.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home_feed/presentation/cubit/feed_cubit.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../cubit/notifications_cubit.dart';
 
 class NotificationsPageView extends StatefulWidget {
@@ -31,7 +31,8 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
     final s = context.watch<NotificationsCubit>().state;
     return Scaffold(
       appBar: AppBar(
-        leading: const BackButton(),
+        automaticallyImplyLeading: false,
+        leading: context.canPop() ? const BackButton() : null,
         title: Text(
           t.notificationsTitle,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
@@ -42,7 +43,10 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
               key: const Key('mark-all-read'),
               onPressed: () async {
                 await context.read<NotificationsCubit>().markAllRead();
-                if (context.mounted) context.read<FeedCubit>().load();
+                if (context.mounted) {
+                  context.read<FeedCubit>().load();
+                  context.read<ProfileCubit>().load();
+                }
               },
               child: Text(
                 t.markAllRead,
@@ -117,11 +121,10 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                               onTap: () {
                                 context.read<NotificationsCubit>().markRead(n);
                                 context.read<FeedCubit>().load();
+                                context.read<ProfileCubit>().load();
                                 if (n.type == 'new_donation' &&
                                     n.postId != null) {
-                                  if (FeatureFlags.kEnableDonations) {
-                                    context.push('/donations/${n.postId}');
-                                  }
+                                  context.push('/donations/${n.postId}');
                                   return;
                                 }
                                 if (n.postId != null &&
