@@ -146,15 +146,65 @@ class ApiClient {
         : throw const ApiException(UnexpectedFailure());
   }
 
+  Future<bool>? _refreshing;
+
+  bool _isAuthEndpoint(String path) =>
+      path == '/auth/login' ||
+      path == '/auth/register' ||
+      path == '/auth/refresh' ||
+      path == '/profile/change-password';
+
+  Future<bool> _tryRefresh() {
+    final existing = _refreshing;
+    if (existing != null) return existing;
+    final future = _doRefresh().whenComplete(() => _refreshing = null);
+    _refreshing = future;
+    return future;
+  }
+
+  Future<bool> _doRefresh() async {
+    final refreshToken = await tokens.readRefresh();
+    if (refreshToken == null || refreshToken.isEmpty) return false;
+    try {
+      final response = await _dio.request<Object?>(
+        '/auth/refresh',
+        data: {'refreshToken': refreshToken},
+        options: Options(
+          method: 'POST',
+          headers: {'accept-language': languageCode},
+        ),
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) return false;
+      final newToken = data['token'] as String?;
+      if (newToken == null || newToken.isEmpty) return false;
+      await tokens.write(newToken);
+      final newRefresh = data['refreshToken'] as String?;
+      if (newRefresh != null && newRefresh.isNotEmpty) {
+        await tokens.writeRefresh(newRefresh);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Object?> _request(
     String method,
     String path, {
     Object? body,
     Map<String, Object?>? query,
+    bool retrying = false,
   }) async {
     String? token;
     try {
       token = await tokens.read();
+      if (token == null &&
+          !retrying &&
+          !_isAuthEndpoint(path) &&
+          await tokens.readRefresh() != null) {
+        if (await _tryRefresh()) token = await tokens.read();
+      }
       final response = await _dio.request<Object?>(
         path,
         data: body,
@@ -174,7 +224,19 @@ class ApiClient {
       );
       return response.data;
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401 && token != null) {
+      if (e.response?.statusCode == 401 &&
+          token != null &&
+          !_isAuthEndpoint(path)) {
+        if (!retrying && await _tryRefresh()) {
+          return _request(
+            method,
+            path,
+            body: body,
+            query: query,
+            retrying: true,
+          );
+        }
+        await tokens.clear();
         _unauthorized.add(null);
       }
       throw ApiException(_mapDio(e));

@@ -9,6 +9,7 @@ abstract final class ApiConstants {
   // Authentication.
   static const register = '/auth/register';
   static const login = '/auth/login';
+  static const refresh = '/auth/refresh';
   static const forgotPassword = '/auth/forgot-password';
   static const resetPassword = '/auth/reset-password';
 
@@ -47,6 +48,8 @@ abstract final class ApiConstants {
   static String donationReceipt(int id) => '${donationCase(id)}/receipt';
 
   // Public translated metadata and informational content.
+  static const appVersion = '1.0.0';
+  static const forceUpdate = '/force-update';
   static const labels = '/meta/labels';
   static const messages = '/meta/messages';
   static const content = '/content';

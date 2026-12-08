@@ -1,4 +1,5 @@
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/token_store.dart';
 import '../../domain/entities/auth_user.dart';
@@ -14,6 +15,10 @@ class AuthRemoteDataSource {
 
   Future<AuthUserModel> _session(Json body) async {
     await tokens.write(body['token'] as String);
+    final refresh = body['refreshToken'] as String?;
+    if (refresh != null && refresh.isNotEmpty) {
+      await tokens.writeRefresh(refresh);
+    }
     return AuthUserModel.fromJson(body['user'] as Json);
   }
 
@@ -40,14 +45,16 @@ class AuthRemoteDataSource {
 
   /// `null` when there is no token. A rejected token is cleared.
   Future<AuthUserModel?> restore() async {
-    if (await tokens.read() == null) return null;
+    if (await tokens.read() == null && await tokens.readRefresh() == null) {
+      return null;
+    }
     try {
       final json = await api.get(ApiConstants.profile);
       final user = AuthUserModel.fromJson(json);
       onSessionRestored?.call(json);
       return user;
     } on ApiException catch (e) {
-      if (e.failure.code == 'unauthorized') {
+      if (e.failure is AuthFailure) {
         await tokens.clear();
         return null;
       }

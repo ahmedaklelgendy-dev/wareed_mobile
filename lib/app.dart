@@ -9,6 +9,7 @@ import 'core/utils/push_service.dart';
 import 'core/network/api_checker.dart';
 import 'core/network/api_client.dart';
 import 'core/widgets/api_checker_widget.dart';
+import 'core/widgets/force_update_gate.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
@@ -145,7 +146,10 @@ class _DamyAppState extends State<DamyApp> {
         builder: (context, child) => ApiCheckerWidget(
           isActive: ApiChecker.isActive,
           onPressed: ApiChecker.openInspector,
-          child: child ?? const SizedBox.shrink(),
+          child: ForceUpdateGate(
+            api: getIt<ApiClient>(),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
         theme: AppTheme.light,
         locale: _locale,
