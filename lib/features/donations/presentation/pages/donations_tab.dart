@@ -39,12 +39,34 @@ class DonationsTab extends StatelessWidget {
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: s.items.length,
+              itemCount: s.items.length + (s.nextBefore == null ? 0 : 1),
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => DonationCard(
-                donation: s.items[i],
-                onTap: () => context.push('/donations/${s.items[i].id}'),
-              ),
+              itemBuilder: (context, i) {
+                if (i == s.items.length) {
+                  return Center(
+                    child: TextButton(
+                      key: const Key('donations-load-more'),
+                      onPressed: s.loadingMore
+                          ? null
+                          : () => context.read<DonationsCubit>().loadMore(),
+                      child: s.loadingMore
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              s.loadMoreFailure == null
+                                  ? t.loadMore
+                                  : t.retry,
+                            ),
+                    ),
+                  );
+                }
+                return DonationCard(
+                  donation: s.items[i],
+                  onTap: () => context.push('/donations/${s.items[i].id}'),
+                );
+              },
             ),
     );
   }

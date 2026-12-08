@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import 'api_checker.dart';
+import 'pagination_info.dart';
 import '../errors/failures.dart';
 import '../storage/token_store.dart';
 
@@ -92,9 +93,10 @@ class ApiClient {
     return data is List ? data : throw const ApiException(UnexpectedFailure());
   }
 
-  /// Loads every item of a list endpoint. Follows `nextCursor` (page size
-  /// [pageSize]) and also accepts the legacy bare-array reply, so it works
-  /// against both old and new backends. Stops after [maxPages] as a guard.
+  /// Loads every item of a list endpoint. Follows `pagination` (`?page=`) when
+  /// present, falls back to `nextCursor` (page size [pageSize]), and also
+  /// accepts the legacy bare-array reply, so it works against both old and new
+  /// backends. Stops after [maxPages] as a guard.
   Future<List<dynamic>> getAll(
     String path, {
     Map<String, Object?>? query,
@@ -103,17 +105,28 @@ class ApiClient {
   }) async {
     final items = <dynamic>[];
     String? cursor;
-    for (var page = 0; page < maxPages; page++) {
+    int? nextPage;
+    for (var step = 0; step < maxPages; step++) {
       final data = await _request(
         'GET',
         path,
-        query: {...?query, 'limit': pageSize, 'cursor': cursor},
+        query: {
+          ...?query,
+          'limit': pageSize,
+          if (nextPage != null) 'page': nextPage else 'cursor': cursor,
+        },
       );
       if (data is List) return data; // legacy backend: complete array
       if (data is! Map<String, dynamic> || data['items'] is! List) {
         throw const ApiException(UnexpectedFailure());
       }
       items.addAll(data['items'] as List);
+      final info = PaginationInfo.fromJson(data['pagination']);
+      if (info != null) {
+        if (!info.hasMore) return items;
+        nextPage = info.nextPage;
+        continue;
+      }
       cursor = data['nextCursor'] as String?;
       if (data['hasMore'] != true || cursor == null) return items;
     }

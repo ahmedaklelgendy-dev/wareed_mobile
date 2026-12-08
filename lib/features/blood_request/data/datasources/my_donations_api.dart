@@ -1,7 +1,8 @@
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/api_client.dart';
-import '../../../home_feed/domain/entities/home_data.dart' show PagedList;
+import '../../../home_feed/domain/entities/home_data.dart'
+    show PagedList, PaginationInfo;
 import '../../domain/entities/blood_request.dart';
 import '../models/blood_request_model.dart';
 
@@ -32,19 +33,30 @@ class MyDonationsApi {
   }) async {
     final json = await api.get(
       ApiConstants.myPledges,
-      query: {'status': status?.api ?? 'all', 'limit': 20, 'cursor': cursor},
+      query: {
+        'status': status?.api ?? 'all',
+        'limit': 20,
+        ...PaginationInfo.queryForToken(cursor, 'cursor'),
+      },
     );
-    return PagedList([
-      for (final item in json['items'] as List)
-        MyDonation(
-          request: BloodRequestModel.fromJson(item['request'] as Json),
-          status:
-              PledgeStatus.fromApi(item['status'] as String?) ??
-              (throw const ApiException(UnexpectedFailure())),
-          createdAt: DateTime.parse(item['createdAt'] as String),
-          updatedAt: DateTime.parse(item['updatedAt'] as String),
-        ),
-    ], json['hasMore'] == true ? json['nextCursor'] as String? : null);
+    return PagedList(
+      [
+        for (final item in json['items'] as List)
+          MyDonation(
+            request: BloodRequestModel.fromJson(item['request'] as Json),
+            status:
+                PledgeStatus.fromApi(item['status'] as String?) ??
+                (throw const ApiException(UnexpectedFailure())),
+            createdAt: DateTime.parse(item['createdAt'] as String),
+            updatedAt: DateTime.parse(item['updatedAt'] as String),
+          ),
+      ],
+      PaginationInfo.resolveNext(
+        json,
+        json['hasMore'] == true ? json['nextCursor'] as String? : null,
+      ),
+      pagination: PaginationInfo.fromJson(json['pagination']),
+    );
   }
 
   Future<void> update(int requestId, PledgeStatus status) async {

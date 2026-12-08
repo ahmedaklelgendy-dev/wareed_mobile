@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/safe_call.dart';
+import '../../../home_feed/domain/entities/home_data.dart';
 import '../../domain/entities/donation_case.dart';
 import '../../domain/repositories/donations_repository.dart';
 import '../datasources/donations_remote_datasource.dart';
@@ -14,8 +15,8 @@ class DonationsRepositoryImpl implements DonationsRepository {
   final String Function() language;
 
   @override
-  Future<Either<Failure, List<DonationCase>>> list() =>
-      safeCall(() => remote.list(language()));
+  Future<Either<Failure, PagedList<DonationCase>>> list({String? before}) =>
+      safeCall(() => remote.list(language(), before: before));
   @override
   Future<Either<Failure, DonationCase>> details(int id) =>
       safeCall(() => remote.details(id, language()));

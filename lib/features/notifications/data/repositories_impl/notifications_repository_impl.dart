@@ -10,8 +10,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   NotificationsRepositoryImpl(this.remote);
   final NotificationsRemoteDataSource remote;
   @override
-  Future<Either<Failure, NotificationsPage>> list({int? before}) =>
-      safeCall(() => remote.list(before: before));
+  Future<Either<Failure, NotificationsPage>> list({int? before, int? page}) =>
+      safeCall(() => remote.list(before: before, page: page));
   @override
   Future<Either<Failure, Unit>> markRead({List<int>? ids}) =>
       safeCall(() async {

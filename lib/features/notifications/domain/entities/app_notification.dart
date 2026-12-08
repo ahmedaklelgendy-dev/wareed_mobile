@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/network/pagination_info.dart';
+
 class AppNotification extends Equatable {
   const AppNotification({
     required this.id,
@@ -34,10 +36,17 @@ class AppNotification extends Equatable {
 }
 
 class NotificationsPage extends Equatable {
-  const NotificationsPage(this.items, this.unreadCount, this.nextBefore);
+  const NotificationsPage(
+    this.items,
+    this.unreadCount,
+    this.nextBefore, {
+    this.pagination,
+  });
   final List<AppNotification> items;
   final int unreadCount;
   final int? nextBefore;
+  final PaginationInfo? pagination;
+  int? get nextPage => pagination?.nextPage;
   @override
-  List<Object?> get props => [items, unreadCount, nextBefore];
+  List<Object?> get props => [items, unreadCount, nextBefore, pagination];
 }

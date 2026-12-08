@@ -11,6 +11,7 @@ class NotificationsState extends Equatable {
     this.items = const [],
     this.unreadCount = 0,
     this.nextBefore,
+    this.nextPage,
     this.failure,
     this.loadingMore = false,
     this.moreFailure,
@@ -19,15 +20,18 @@ class NotificationsState extends Equatable {
   final List<AppNotification> items;
   final int unreadCount;
   final int? nextBefore;
+  final int? nextPage;
   final Failure? failure;
   final bool loadingMore;
   final Failure? moreFailure;
+  bool get hasMore => nextPage != null || nextBefore != null;
   @override
   List<Object?> get props => [
     loading,
     items,
     unreadCount,
     nextBefore,
+    nextPage,
     failure,
     loadingMore,
     moreFailure,
@@ -53,6 +57,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           items: p.items,
           unreadCount: p.unreadCount,
           nextBefore: p.nextBefore,
+          nextPage: p.nextPage,
         ),
       ),
     );
@@ -60,7 +65,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   Future<void> loadMore() async {
     final before = state.nextBefore;
-    if (state.loading || state.loadingMore || before == null) return;
+    final page = state.nextPage;
+    if (state.loading || state.loadingMore || !state.hasMore) return;
     final generation = _generation;
     emit(
       NotificationsState(
@@ -68,10 +74,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         items: state.items,
         unreadCount: state.unreadCount,
         nextBefore: before,
+        nextPage: page,
         loadingMore: true,
       ),
     );
-    final result = await _get(before);
+    final result = await _get(before, page: page);
     if (isClosed || generation != _generation) return;
     result.fold(
       (failure) => emit(
@@ -80,20 +87,22 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           items: state.items,
           unreadCount: state.unreadCount,
           nextBefore: before,
+          nextPage: page,
           moreFailure: failure,
         ),
       ),
-      (page) {
+      (next) {
         final existing = state.items.map((item) => item.id).toSet();
         emit(
           NotificationsState(
             loading: false,
             items: [
               ...state.items,
-              ...page.items.where((item) => !existing.contains(item.id)),
+              ...next.items.where((item) => !existing.contains(item.id)),
             ],
             unreadCount: state.unreadCount,
-            nextBefore: page.nextBefore,
+            nextBefore: next.nextBefore,
+            nextPage: next.nextPage,
           ),
         );
       },
@@ -108,6 +117,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         items: [for (final i in state.items) i.id == n.id ? i.asRead() : i],
         unreadCount: (state.unreadCount - 1).clamp(0, 1 << 30),
         nextBefore: state.nextBefore,
+        nextPage: state.nextPage,
         loadingMore: state.loadingMore,
         moreFailure: state.moreFailure,
       ),
@@ -123,6 +133,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         loading: false,
         items: [for (final i in state.items) i.asRead()],
         nextBefore: state.nextBefore,
+        nextPage: state.nextPage,
         loadingMore: state.loadingMore,
         moreFailure: state.moreFailure,
       ),

@@ -16,21 +16,29 @@ class FeedRemoteDataSource {
         'filter': q.filter.api,
         'governorateId': q.governorateId,
         'districtId': q.districtId,
-        'cursor': cursor,
+        ...PaginationInfo.queryForToken(cursor, 'cursor'),
       },
     );
     return PagedList(
       BloodRequestRemoteDataSource.parseList(body),
-      body['nextCursor'] as String?,
+      PaginationInfo.resolveNext(body, body['nextCursor'] as String?),
+      pagination: PaginationInfo.fromJson(body['pagination']),
     );
   }
 
   Future<PagedList<CommunityPost>> posts({String? before}) async {
-    final body = await api.get(ApiConstants.posts, query: {'before': before});
+    final body = await api.get(
+      ApiConstants.posts,
+      query: PaginationInfo.queryForToken(before, 'before'),
+    );
     final next = body['nextBefore'];
-    return PagedList([
-      for (final p in body['items'] as List<dynamic>)
-        communityPostFromJson(p as Json),
-    ], next?.toString());
+    return PagedList(
+      [
+        for (final p in body['items'] as List<dynamic>)
+          communityPostFromJson(p as Json),
+      ],
+      PaginationInfo.resolveNext(body, next?.toString()),
+      pagination: PaginationInfo.fromJson(body['pagination']),
+    );
   }
 }

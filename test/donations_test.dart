@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:damy/core/errors/failures.dart';
 import 'package:damy/features/donations/presentation/widgets/donation_receipt_upload.dart';
+import 'package:damy/features/home_feed/domain/entities/home_data.dart';
 import 'package:damy/features/donations/data/models/donation_case_model.dart';
 import 'package:damy/features/donations/domain/entities/donation_case.dart';
 import 'package:damy/features/donations/domain/repositories/donations_repository.dart';
@@ -45,12 +46,23 @@ class _Repo implements DonationsRepository {
   final List<DonationCase> items;
   final bool fail;
   @override
-  Future<Either<Failure, List<DonationCase>>> list() async =>
-      fail ? const Left(NetworkFailure()) : Right(items);
+  Future<Either<Failure, PagedList<DonationCase>>> list({String? before}) async =>
+      fail ? const Left(NetworkFailure()) : Right(PagedList(items, null));
   @override
   Future<Either<Failure, DonationCase>> details(int id) async => fail
       ? const Left(NetworkFailure())
       : Right(items.firstWhere((d) => d.id == id));
+}
+
+class _PagedRepo implements DonationsRepository {
+  const _PagedRepo(this.pages);
+  final Map<String?, List<DonationCase>> pages;
+  @override
+  Future<Either<Failure, PagedList<DonationCase>>> list({String? before}) async =>
+      Right(PagedList(pages[before] ?? const [], before == null ? '1' : null));
+  @override
+  Future<Either<Failure, DonationCase>> details(int id) async =>
+      Right(pages.values.expand((p) => p).firstWhere((d) => d.id == id));
 }
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -120,6 +132,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('إعادة المحاولة'), findsOneWidget);
+  });
+
+  testWidgets('donations list loads the next page', (tester) async {
+    final cubit = DonationsCubit(
+      GetDonations(
+        const _PagedRepo({null: [_active], '1': [_done]}),
+      ),
+    )..load();
+    await tester.pumpWidget(
+      _wrap(BlocProvider.value(value: cubit, child: const DonationsTab())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('عملية قلب مفتوح'), findsOneWidget);
+    expect(find.byKey(const Key('donations-load-more')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('donations-load-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('حالة مكتملة'), findsOneWidget);
+    expect(find.byKey(const Key('donations-load-more')), findsNothing);
   });
 
   testWidgets('details shows all donation data including payment method inline', (

@@ -2,15 +2,16 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../../../home_feed/domain/entities/home_data.dart';
 import '../entities/donation_case.dart';
 import '../repositories/donations_repository.dart';
 
-class GetDonations implements UseCase<List<DonationCase>, NoParams> {
+class GetDonations implements UseCase<PagedList<DonationCase>, String?> {
   GetDonations(this.repository);
   final DonationsRepository repository;
   @override
-  Future<Either<Failure, List<DonationCase>>> call(NoParams params) =>
-      repository.list();
+  Future<Either<Failure, PagedList<DonationCase>>> call(String? before) =>
+      repository.list(before: before);
 }
 
 class GetDonation implements UseCase<DonationCase, int> {

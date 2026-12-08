@@ -263,7 +263,7 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                             ),
                           ),
                         ),
-                      if (s.nextBefore != null)
+                      if (s.hasMore)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Column(

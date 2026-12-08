@@ -9,8 +9,8 @@ class GetNotifications implements UseCase<NotificationsPage, int?> {
   GetNotifications(this.repository);
   final NotificationsRepository repository;
   @override
-  Future<Either<Failure, NotificationsPage>> call(int? before) =>
-      repository.list(before: before);
+  Future<Either<Failure, NotificationsPage>> call(int? before, {int? page}) =>
+      repository.list(before: before, page: page);
 }
 
 /// Pass ids to mark those, or null to mark everything read.
