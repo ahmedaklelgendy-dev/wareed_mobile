@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/constants/feature_flags.dart';
 import 'core/di/injection.dart';
 import 'core/utils/push_service.dart';
 import 'core/network/api_checker.dart';
@@ -80,6 +81,7 @@ class _DamyAppState extends State<DamyApp> {
     final id = int.tryParse('${data['postId'] ?? ''}');
     if (id == null || id <= 0) return;
     if (type == 'new_donation') {
+      if (!FeatureFlags.kEnableDonations) return;
       _pendingNotificationRoute = '/donations/$id';
     } else if (const {
       'new_request',

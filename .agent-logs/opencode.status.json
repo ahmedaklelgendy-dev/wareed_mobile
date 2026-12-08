@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "opencode",
-    "task":  "READ-ONLY PLANNING TASK (do NOT edit any files): In d:\\js\\damy, inspect git diff and the new untracked file lib/features/donations/presentation/widgets/donation_receipt_upload.dart. Also read lib/features/donations/presentation/pages/donation_details_page.dart, lib/features/donations/presentation/cubit/donation_details_cubit.dart, lib/l10n/app_en.arb, lib/l10n/app_ar.arb, and test/donations_test.dart. Identify EVERYTHING missing or broken to finish the donation receipt upload feature that was started (missing imports like flutter_bloc, unused imports, missing l10n keys and flutter gen-l10n, wiring DonationReceiptUpload into donation_details_page.dart, URL handling for relative vs absolute receiptUrl, cubit/repo reload, and unit/widget tests in test/donations_test.dart). Output a concise, actionable implementation plan.",
-    "status":  "Running",
-    "errorType":  null,
-    "exitCode":  null,
-    "started":  "2026-12-03T15:56:20.1691230+02:00",
-    "duration":  "0s"
+    "task":  "Read-only audit of this Flutter app (do NOT modify any files). Inspect lib/, pubspec.yaml, features, routing, state management, services/backend, and TODOs. Identify what is missing or incomplete in features and architecture. End your response with a compact bullet summary (max 25 lines) listing: 1) Current features implemented, 2) Missing/incomplete features \u0026 broken flows, 3) Priority technical/feature gaps.",
+    "status":  "Quota Failover",
+    "errorType":  "quota",
+    "exitCode":  0,
+    "started":  "2026-12-08T13:54:29.4582131+02:00",
+    "duration":  "239s"
 }

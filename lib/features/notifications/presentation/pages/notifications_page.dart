@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
+import '../../../../core/constants/feature_flags.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -118,7 +119,9 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                 context.read<FeedCubit>().load();
                                 if (n.type == 'new_donation' &&
                                     n.postId != null) {
-                                  context.push('/donations/${n.postId}');
+                                  if (FeatureFlags.kEnableDonations) {
+                                    context.push('/donations/${n.postId}');
+                                  }
                                   return;
                                 }
                                 if (n.postId != null &&
