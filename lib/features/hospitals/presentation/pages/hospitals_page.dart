@@ -12,6 +12,9 @@ import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/maps_launcher.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/utils/share_service.dart';
+import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
 import '../../../home_feed/presentation/cubit/feed_cubit.dart';
@@ -253,7 +256,8 @@ class _HospitalsPageState extends State<HospitalsPage> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _openHospitalCasesSheet(Hospital hospital, String? districtName) {
@@ -444,7 +448,9 @@ class _HospitalsPageState extends State<HospitalsPage> {
         return false;
       }
       if (q.isEmpty) return true;
-      final dName = h.districtId != null ? (districtMap[h.districtId] ?? '') : '';
+      final dName = h.districtId != null
+          ? (districtMap[h.districtId] ?? '')
+          : '';
       return h.name.toLowerCase().contains(q) ||
           dName.toLowerCase().contains(q);
     }).toList();
@@ -489,7 +495,8 @@ class _HospitalsPageState extends State<HospitalsPage> {
                       future: _governoratesFuture,
                       builder: (context, snapshot) {
                         final govs = snapshot.data ?? const <EgyptLocation>[];
-                        final currentGovName = _selectedGovName ??
+                        final currentGovName =
+                            _selectedGovName ??
                             govs
                                 .where((g) => g.id == _selectedGovId)
                                 .map((g) => g.name(lang))
@@ -618,12 +625,18 @@ class _HospitalsPageState extends State<HospitalsPage> {
                     ),
                     // District / Center horizontal chips
                     if (_loadingDistricts)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 10),
-                        child: LinearProgressIndicator(
-                          minHeight: 2,
-                          color: homeCrimson,
-                          backgroundColor: homeSoftBg,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Shimmer(
+                          child: Row(
+                            children: const [
+                              ShimmerBox(width: 84, height: 30, radius: 999),
+                              SizedBox(width: 8),
+                              ShimmerBox(width: 72, height: 30, radius: 999),
+                              SizedBox(width: 8),
+                              ShimmerBox(width: 90, height: 30, radius: 999),
+                            ],
+                          ),
                         ),
                       )
                     else if (_districts.isNotEmpty) ...[
@@ -679,32 +692,31 @@ class _HospitalsPageState extends State<HospitalsPage> {
     required String label,
     required bool selected,
     required VoidCallback onTap,
-  }) =>
-      InkWell(
-        onTap: onTap,
+  }) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(999),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? homeDark : Colors.white,
         borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? homeDark : Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? homeDark : const Color(0xFFEAE6E2),
-              width: 0.7,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? Colors.white : homeDark,
-            ),
-          ),
+        border: Border.all(
+          color: selected ? homeDark : const Color(0xFFEAE6E2),
+          width: 0.7,
         ),
-      );
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          color: selected ? Colors.white : homeDark,
+        ),
+      ),
+    ),
+  );
 
   Widget _buildBody(
     BuildContext context,
@@ -716,7 +728,13 @@ class _HospitalsPageState extends State<HospitalsPage> {
     String lang,
   ) {
     if (state.status == HospitalListStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        itemCount: 5,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, _) => const HospitalRowSkeleton(),
+      );
     }
     if (state.status == HospitalListStatus.failure) {
       return Center(
@@ -780,153 +798,159 @@ class _HospitalsPageState extends State<HospitalsPage> {
               ? districtMap[h.districtId]
               : null;
 
-          return InkWell(
-            onTap: cases > 0
-                ? () => _openHospitalCasesSheet(h, districtName)
-                : () => _snack(
-                    lang == 'ar'
-                        ? 'لا توجد حالات نشطة في هذه المستشفى حالياً'
-                        : 'No active cases at this hospital right now',
+          return FadeSlideIn(
+            key: ValueKey('hospital-${h.id}'),
+            index: index,
+            child: InkWell(
+              onTap: cases > 0
+                  ? () => _openHospitalCasesSheet(h, districtName)
+                  : () => _snack(
+                      lang == 'ar'
+                          ? 'لا توجد حالات نشطة في هذه المستشفى حالياً'
+                          : 'No active cases at this hospital right now',
+                    ),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFEAE6E2),
+                    width: 0.7,
                   ),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFEAE6E2),
-                  width: 0.7,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: homeBlushBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.local_hospital_outlined,
-                      color: homeCrimson,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                h.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: homeDark,
-                                ),
-                              ),
-                            ),
-                            if (h.isVerified) ...[
-                              const SizedBox(width: 5),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 15,
-                                color: AppColors.info,
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (districtName != null &&
-                            districtName.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            districtName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.muted,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: cases > 0 ? homeBlushBg : homeSoftBg,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                _casesLabel(cases, lang),
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: cases > 0
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  color: cases > 0
-                                      ? homeCrimson
-                                      : AppColors.muted,
-                                ),
-                              ),
-                            ),
-                            if (cases > 0) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                size: 16,
-                                color: homeCrimson,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: lang == 'ar' ? 'افتح على الخريطة' : 'Open in Maps',
-                    onPressed: () {
-                      getIt<MapsLauncher>().openCoordinates(
-                        h.latitude,
-                        h.longitude,
-                      );
-                    },
-                    style: IconButton.styleFrom(
-                      backgroundColor: homeSoftBg,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(11),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: homeBlushBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.local_hospital_outlined,
+                        color: homeCrimson,
+                        size: 22,
                       ),
                     ),
-                    icon: const Icon(
-                      Icons.directions_outlined,
-                      color: homeDark,
-                      size: 20,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  h.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: homeDark,
+                                  ),
+                                ),
+                              ),
+                              if (h.isVerified) ...[
+                                const SizedBox(width: 5),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 15,
+                                  color: AppColors.info,
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (districtName != null &&
+                              districtName.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              districtName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cases > 0 ? homeBlushBg : homeSoftBg,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  _casesLabel(cases, lang),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: cases > 0
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: cases > 0
+                                        ? homeCrimson
+                                        : AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                              if (cases > 0) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 16,
+                                  color: homeCrimson,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: lang == 'ar'
+                          ? 'افتح على الخريطة'
+                          : 'Open in Maps',
+                      onPressed: () {
+                        getIt<MapsLauncher>().openCoordinates(
+                          h.latitude,
+                          h.longitude,
+                        );
+                      },
+                      style: IconButton.styleFrom(
+                        backgroundColor: homeSoftBg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.directions_outlined,
+                        color: homeDark,
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );

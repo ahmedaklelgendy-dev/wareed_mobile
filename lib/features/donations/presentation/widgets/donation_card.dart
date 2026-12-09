@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/donation_case.dart';
 
@@ -25,8 +26,15 @@ class DonationImage extends StatelessWidget {
       width: double.infinity,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => placeholder,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : placeholder,
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child
+          : Shimmer(
+              child: ShimmerBox(
+                width: double.infinity,
+                height: height,
+                radius: 0,
+              ),
+            ),
     );
   }
 }

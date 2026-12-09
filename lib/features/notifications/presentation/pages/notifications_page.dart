@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home_feed/presentation/cubit/feed_cubit.dart';
@@ -62,7 +65,13 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
           child: s.loading
-              ? const CircularProgressIndicator()
+              ? ListView.separated(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                  itemCount: 5,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (_, _) => const NotificationCardSkeleton(),
+                )
               : s.failure != null
               ? Column(
                   mainAxisSize: MainAxisSize.min,
@@ -108,156 +117,172 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     children: [
                       for (final n in s.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Material(
-                            color: n.read
-                                ? Colors.white
-                                : const Color(0xFFFFF7F6),
-                            borderRadius: BorderRadius.circular(16),
-                            child: InkWell(
-                              key: Key('notification-${n.id}'),
+                        FadeSlideIn(
+                          key: ValueKey('notification-slide-${n.id}'),
+                          index: s.items.indexOf(n),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Material(
+                              color: n.read
+                                  ? Colors.white
+                                  : const Color(0xFFFFF7F6),
                               borderRadius: BorderRadius.circular(16),
-                              onTap: () {
-                                context.read<NotificationsCubit>().markRead(n);
-                                context.read<FeedCubit>().load();
-                                context.read<ProfileCubit>().load();
-                                if (n.type == 'new_donation' &&
-                                    n.postId != null) {
-                                  context.push('/donations/${n.postId}');
-                                  return;
-                                }
-                                if (n.postId != null &&
-                                    const {
-                                      'new_request',
-                                      'pledge',
-                                      'pledge_update',
-                                      'request_status',
-                                    }.contains(n.type)) {
-                                  context.push('/request-details/${n.postId}');
-                                  return;
-                                }
-                                context.go(switch (n.type) {
-                                  'new_request' => '/',
-                                  'new_donation' => '/?tab=donations',
-                                  _ => '/requests',
-                                });
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: n.read
-                                        ? AppColors.ink.withValues(alpha: 0.07)
-                                        : AppColors.red.withValues(alpha: 0.12),
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: n.read
-                                            ? const Color(0xFFF5F5F5)
-                                            : AppColors.red.withValues(
-                                                alpha: 0.08,
-                                              ),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: AppIcon(
-                                        n.type == 'new_request' ||
-                                                n.type == 'new_donation'
-                                            ? AppIcons.bloodDropFilled
-                                            : n.type == 'pledge'
-                                            ? AppIcons.userOutline
-                                            : n.type == 'pledge_update' ||
-                                                  n.type == 'request_status'
-                                            ? AppIcons.check
-                                            : AppIcons.bell,
-                                        size: 21,
-                                        color: n.read
-                                            ? AppColors.muted
-                                            : AppColors.red,
-                                      ),
+                              child: InkWell(
+                                key: Key('notification-${n.id}'),
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () {
+                                  context.read<NotificationsCubit>().markRead(
+                                    n,
+                                  );
+                                  context.read<FeedCubit>().load();
+                                  context.read<ProfileCubit>().load();
+                                  if (n.type == 'new_donation' &&
+                                      n.postId != null) {
+                                    context.push('/donations/${n.postId}');
+                                    return;
+                                  }
+                                  if (n.postId != null &&
+                                      const {
+                                        'new_request',
+                                        'pledge',
+                                        'pledge_update',
+                                        'request_status',
+                                      }.contains(n.type)) {
+                                    context.push(
+                                      '/request-details/${n.postId}',
+                                    );
+                                    return;
+                                  }
+                                  context.go(switch (n.type) {
+                                    'new_request' => '/',
+                                    'new_donation' => '/?tab=donations',
+                                    _ => '/requests',
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: n.read
+                                          ? AppColors.ink.withValues(
+                                              alpha: 0.07,
+                                            )
+                                          : AppColors.red.withValues(
+                                              alpha: 0.12,
+                                            ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  n.title,
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    height: 1.5,
-                                                    fontWeight: n.read
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w800,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: n.read
+                                              ? const Color(0xFFF5F5F5)
+                                              : AppColors.red.withValues(
+                                                  alpha: 0.08,
+                                                ),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: AppIcon(
+                                          n.type == 'new_request' ||
+                                                  n.type == 'new_donation'
+                                              ? AppIcons.bloodDropFilled
+                                              : n.type == 'pledge'
+                                              ? AppIcons.userOutline
+                                              : n.type == 'pledge_update' ||
+                                                    n.type == 'request_status'
+                                              ? AppIcons.check
+                                              : AppIcons.bell,
+                                          size: 21,
+                                          color: n.read
+                                              ? AppColors.muted
+                                              : AppColors.red,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    n.title,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      height: 1.5,
+                                                      fontWeight: n.read
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w800,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              if (!n.read) ...[
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  width: 7,
-                                                  height: 7,
-                                                  decoration:
-                                                      const BoxDecoration(
-                                                        color: AppColors.red,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                ),
+                                                if (!n.read) ...[
+                                                  const SizedBox(width: 8),
+                                                  Container(
+                                                    width: 7,
+                                                    height: 7,
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          color: AppColors.red,
+                                                          shape:
+                                                              BoxShape.circle,
+                                                        ),
+                                                  ),
+                                                ],
                                               ],
-                                            ],
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Text(
-                                            n.body,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              height: 1.7,
-                                              color: AppColors.muted,
                                             ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            children: [
-                                              const AppIcon(
-                                                AppIcons.clock,
-                                                size: 12,
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              n.body,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                height: 1.7,
                                                 color: AppColors.muted,
                                               ),
-                                              const SizedBox(width: 5),
-                                              Flexible(
-                                                child: Text(
-                                                  DateFormat(
-                                                    'd MMM · h:mm a',
-                                                    Localizations.localeOf(
-                                                      context,
-                                                    ).toString(),
-                                                  ).format(
-                                                    n.createdAt.toLocal(),
-                                                  ),
-                                                  style: const TextStyle(
-                                                    fontSize: 10,
-                                                    color: AppColors.muted,
+                                            ),
+                                            const SizedBox(height: 10),
+                                            Row(
+                                              children: [
+                                                const AppIcon(
+                                                  AppIcons.clock,
+                                                  size: 12,
+                                                  color: AppColors.muted,
+                                                ),
+                                                const SizedBox(width: 5),
+                                                Flexible(
+                                                  child: Text(
+                                                    DateFormat(
+                                                      'd MMM · h:mm a',
+                                                      Localizations.localeOf(
+                                                        context,
+                                                      ).toString(),
+                                                    ).format(
+                                                      n.createdAt.toLocal(),
+                                                    ),
+                                                    style: const TextStyle(
+                                                      fontSize: 10,
+                                                      color: AppColors.muted,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
+                                              ],
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -281,10 +306,14 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                           .read<NotificationsCubit>()
                                           .loadMore(),
                                 child: s.loadingMore
-                                    ? const SizedBox.square(
-                                        dimension: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                                    ? const SizedBox(
+                                        width: 52,
+                                        height: 14,
+                                        child: Shimmer(
+                                          child: ShimmerBox(
+                                            height: 14,
+                                            radius: 7,
+                                          ),
                                         ),
                                       )
                                     : Text(

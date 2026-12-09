@@ -12,7 +12,10 @@ import '../../data/datasources/my_donations_api.dart';
 
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/blood_request.dart';
 
@@ -260,9 +263,14 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
                 ),
                 const SizedBox(height: 12),
                 if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
+                  const Column(
+                    children: [
+                      PledgeCardSkeleton(),
+                      SizedBox(height: 12),
+                      PledgeCardSkeleton(),
+                      SizedBox(height: 12),
+                      PledgeCardSkeleton(),
+                    ],
                   )
                 else if (_failure != null) ...[
                   Text(
@@ -300,192 +308,203 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
                     ),
                   ),
                 for (final item in items)
-                  Container(
-                    key: Key('donation-${item.request.id}'),
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.ink.withValues(alpha: 0.06),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                  FadeSlideIn(
+                    key: ValueKey('my-donation-${item.request.id}'),
+                    index: items.indexOf(item),
+                    child: Container(
+                      key: Key('donation-${item.request.id}'),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.ink.withValues(alpha: 0.06),
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 46,
-                              height: 50,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _color(item.status)
-                                    .withValues(alpha: 0.07),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                item.request.bloodType,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(
-                                  color: _color(item.status),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 50,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _color(item.status)
+                                      .withValues(alpha: 0.07),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  item.request.bloodType,
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    color: _color(item.status),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 18,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.request.hospitalName,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  if (placeLine(
-                                    item.request,
-                                    locale.languageCode,
-                                  ).trim().isNotEmpty)
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      placeLine(
-                                        item.request,
-                                        locale.languageCode,
-                                      ),
+                                      item.request.hospitalName,
                                       style: const TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.muted,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: [
-                                      const AppIcon(
-                                        AppIcons.clock,
-                                        size: 11,
-                                        color: AppColors.muted,
+                                    const SizedBox(height: 4),
+                                    if (placeLine(
+                                      item.request,
+                                      locale.languageCode,
+                                    ).trim().isNotEmpty)
+                                      Text(
+                                        placeLine(
+                                          item.request,
+                                          locale.languageCode,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.muted,
+                                        ),
                                       ),
-                                      const SizedBox(width: 4),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        const AppIcon(
+                                          AppIcons.clock,
+                                          size: 11,
+                                          color: AppColors.muted,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            DateFormat.yMMMd(
+                                              locale.toString(),
+                                            ).format(item.createdAt.toLocal()),
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              color: AppColors.muted,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(
+                            height: 20,
+                            thickness: 0.5,
+                            color: Color(0xFFEDEAEA),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _color(item.status)
+                                        .withValues(alpha: 0.07),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AppIcon(
+                                        item.status == PledgeStatus.donated
+                                            ? AppIcons.check
+                                            : item.status ==
+                                                  PledgeStatus.cancelled
+                                            ? AppIcons.close
+                                            : AppIcons.clock,
+                                        size: 12,
+                                        color: _color(item.status),
+                                      ),
+                                      const SizedBox(width: 5),
                                       Flexible(
                                         child: Text(
-                                          DateFormat.yMMMd(locale.toString())
-                                              .format(item.createdAt.toLocal()),
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            color: AppColors.muted,
+                                          _status(t, item.status),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: _color(item.status),
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const Divider(
-                          height: 20,
-                          thickness: 0.5,
-                          color: Color(0xFFEDEAEA),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
+                              TextButton(
+                                onPressed: _updating != null
+                                    ? null
+                                    : () => _details(item),
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 36),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  backgroundColor: AppColors.red.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: _color(item.status)
-                                      .withValues(alpha: 0.07),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    AppIcon(
-                                      item.status == PledgeStatus.donated
-                                          ? AppIcons.check
-                                          : item.status ==
-                                                PledgeStatus.cancelled
-                                          ? AppIcons.close
-                                          : AppIcons.clock,
-                                      size: 12,
-                                      color: _color(item.status),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        _status(t, item.status),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: _color(item.status),
+                                child: _updating == item.request.id
+                                    ? const SizedBox.square(
+                                        dimension: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
                                         ),
+                                      )
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(t.requestDetails),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.arrow_forward_ios,
+                                            size: 11,
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
-                                ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: _updating != null
-                                  ? null
-                                  : () => _details(item),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 36),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                backgroundColor: AppColors.red.withValues(
-                                  alpha: 0.05,
-                                ),
-                                textStyle: const TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              child: _updating == item.request.id
-                                  ? const SizedBox.square(
-                                      dimension: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(t.requestDetails),
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          Icons.arrow_forward_ios,
-                                          size: 11,
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 if (_loadingMore)
-                  const Center(child: CircularProgressIndicator())
+                  const Center(
+                    child: SizedBox(
+                      width: 92,
+                      height: 16,
+                      child: Shimmer(child: ShimmerBox(height: 16, radius: 8)),
+                    ),
+                  )
                 else if (!_loading && _failure == null && _next != null)
                   TextButton(
                     onPressed: () => _load(more: true),

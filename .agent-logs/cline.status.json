@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "cline",
-    "task":  "Continue hiding the Donations section and top tab bar for launch. A previous agent already created lib/core/constants/feature_flags.dart and edited lib/features/home_feed/presentation/pages/home_tabs_page.dart. 1) Inspect feature_flags.dart and git diff on home_tabs_page.dart to make sure the top tab bar and DonationsTab are cleanly hidden when kEnableDonations is false (no empty tab bar, no unused imports/warnings). 2) Check lib/features/profile/presentation/pages/profile_page.dart and any other UI files for visible Donations entry points (like \u0027My Donations\u0027 in profile or other tabs/buttons) and hide them behind kEnableDonations without deleting the donations feature code. 3) Run flutter analyze (ensure zero errors and no new warnings in touched files) and run flutter test on the relevant widget/flow tests (e.g. test/app_flow_test.dart and any test referencing home_tabs or profile), fixing any test broken by hiding the donations tab. End with a compact summary (max 25 lines) listing: Files Changed, What Was Hidden, and Verification results.",
+    "task":  "Continue unfinished edit in lib/features/home_feed/presentation/pages/home_feed_page.dart. OpenCode started refactoring the pinned Home header hide/show animation to use SingleTickerProviderStateMixin + late final AnimationController _headerReveal (currently uninitialized, causing LateInitializationError in _onScroll). 1) Inspect initState() and build() in home_feed_page.dart. 2) Initialize _headerReveal = AnimationController(vsync: this, value: 1) in initState(). 3) Replace the old pinned header TweenAnimationBuilder with an AnimatedBuilder driven by _headerReveal so both hiding and appearing have a smooth, noticeable slide+fade+heightFactor animation (ClipRect + Align(alignment: AlignmentDirectional.bottomStart, heightFactor: t) + Opacity(opacity: t.clamp(0.0, 1.0)), and respect MediaQuery.disableAnimations if appropriate). 4) Update test/home_sticky_header_test.dart if needed and run flutter analyze lib/features/home_feed/presentation/pages/home_feed_page.dart and flutter test test/home_sticky_header_test.dart. Do not revert other staged changes.",
     "status":  "Failed",
     "errorType":  "timeout",
     "exitCode":  "-1",
-    "started":  "2026-12-08T14:16:26.3508664+02:00",
-    "duration":  "603s"
+    "started":  "2026-12-09T14:35:15.7014705+02:00",
+    "duration":  "604s"
 }

@@ -3,7 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/feedback_state.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../cubit/donations_cubit.dart';
 import '../widgets/donation_card.dart';
@@ -17,7 +20,13 @@ class DonationsTab extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final s = context.watch<DonationsCubit>().state;
     if (s.status == DonationsStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: 3,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, _) => const DonationCardSkeleton(),
+      );
     }
     if (s.status == DonationsStatus.failure) {
       return ErrorState(
@@ -50,21 +59,26 @@ class DonationsTab extends StatelessWidget {
                           ? null
                           : () => context.read<DonationsCubit>().loadMore(),
                       child: s.loadingMore
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          ? const SizedBox(
+                              width: 52,
+                              height: 14,
+                              child: Shimmer(
+                                child: ShimmerBox(height: 14, radius: 7),
+                              ),
                             )
                           : Text(
-                              s.loadMoreFailure == null
-                                  ? t.loadMore
-                                  : t.retry,
+                              s.loadMoreFailure == null ? t.loadMore : t.retry,
                             ),
                     ),
                   );
                 }
-                return DonationCard(
-                  donation: s.items[i],
-                  onTap: () => context.push('/donations/${s.items[i].id}'),
+                return FadeSlideIn(
+                  key: ValueKey('donation-slide-${s.items[i].id}'),
+                  index: i,
+                  child: DonationCard(
+                    donation: s.items[i],
+                    onTap: () => context.push('/donations/${s.items[i].id}'),
+                  ),
                 );
               },
             ),

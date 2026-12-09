@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/feedback_state.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/donation_case.dart';
 import '../cubit/donation_details_cubit.dart';
@@ -22,14 +24,14 @@ class DonationDetailsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(d?.title ?? t.donationsTab)),
       body: s.loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const DonationDetailsSkeleton()
           : d == null
           ? ErrorState(
               message: failureMessage(t, s.failure!),
               retryLabel: t.retry,
               onRetry: () => context.read<DonationDetailsCubit>().load(),
             )
-          : _Body(donation: d),
+          : FadeSlideIn(child: _Body(donation: d)),
       bottomNavigationBar: d == null || d.isCompleted
           ? null
           : SafeArea(
@@ -144,9 +146,9 @@ class DonationTransferDetails extends StatelessWidget {
                     ClipboardData(text: donation.transferNumber!),
                   );
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(t.donationCopied)),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(t.donationCopied)));
                   }
                 },
                 child: Text(t.donationCopy),
@@ -228,7 +230,10 @@ class _Body extends StatelessWidget {
                   child: DonationTransferDetails(donation: d),
                 ),
                 const SizedBox(height: 20),
-                DonationReceiptUpload(donationId: d.id, receiptUrl: d.myReceiptUrl),
+                DonationReceiptUpload(
+                  donationId: d.id,
+                  receiptUrl: d.myReceiptUrl,
+                ),
                 const SizedBox(height: 20),
                 Text(
                   t.donationStory,

@@ -17,6 +17,12 @@ abstract final class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // Skeleton / shimmer tokens.
+  static const shimmerBase = Color(0xFFECE7DF);
+  static const shimmerHighlight = Color(0xFFF9F7F3);
+  static const shimmerOnDarkBase = Color(0xFF3A3532);
+  static const shimmerOnDarkHighlight = Color(0xFF5A5450);
 }
 
 abstract final class AppRadii {

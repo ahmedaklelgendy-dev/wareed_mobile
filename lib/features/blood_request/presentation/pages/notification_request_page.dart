@@ -6,7 +6,9 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/preview_ui.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home_feed/presentation/cubit/feed_cubit.dart';
 import '../../../home_feed/presentation/widgets/pledge_sheet.dart';
@@ -103,7 +105,7 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
           future: _request,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return const RequestDetailsSkeleton();
             }
             if (snapshot.hasError || !snapshot.hasData) {
               final error = snapshot.error;
@@ -132,60 +134,62 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
                 child: RequestDetails(request: request),
               );
             }
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                PreviewCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.bloodType,
-                        textDirection: TextDirection.ltr,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        t.bagsNeeded(request.bagsNeeded),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(request.hospitalName),
-                      Text(placeLine(request, lang)),
-                      const SizedBox(height: 8),
-                      HospitalMapButton(
-                        location: request.hospitalLocation,
-                        searchQuery:
-                            '${request.hospitalName} ${placeLine(request, lang)}',
-                        showLocationNote: false,
-                        showCredit: false,
-                        compact: true,
-                      ),
-                      if (request.notes != null &&
-                          request.notes!.trim().isNotEmpty) ...[
-                        const Divider(),
-                        Text(request.notes!),
+            return FadeSlideIn(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  PreviewCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.bloodType,
+                          textDirection: TextDirection.ltr,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t.bagsNeeded(request.bagsNeeded),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(request.hospitalName),
+                        Text(placeLine(request, lang)),
+                        const SizedBox(height: 8),
+                        HospitalMapButton(
+                          location: request.hospitalLocation,
+                          searchQuery:
+                              '${request.hospitalName} ${placeLine(request, lang)}',
+                          showLocationNote: false,
+                          showCredit: false,
+                          compact: true,
+                        ),
+                        if (request.notes != null &&
+                            request.notes!.trim().isNotEmpty) ...[
+                          const Divider(),
+                          Text(request.notes!),
+                        ],
                       ],
-                    ],
-                  ),
-                ),
-                if (request.status == RequestStatus.open &&
-                    request.myPledge != PledgeStatus.donated) ...[
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _busy ? null : () => _donate(request),
-                    child: Text(
-                      request.myPledge == PledgeStatus.onTheWay
-                          ? t.viewPledge
-                          : t.iWillDonate,
                     ),
                   ),
+                  if (request.status == RequestStatus.open &&
+                      request.myPledge != PledgeStatus.donated) ...[
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _busy ? null : () => _donate(request),
+                      child: Text(
+                        request.myPledge == PledgeStatus.onTheWay
+                            ? t.viewPledge
+                            : t.iWillDonate,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             );
           },
         ),

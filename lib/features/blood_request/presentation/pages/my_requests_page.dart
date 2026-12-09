@@ -13,8 +13,11 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/preview_ui.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../hospitals/presentation/widgets/hospital_map_button.dart';
 import '../../domain/entities/blood_request.dart';
@@ -106,10 +109,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
             ),
             const SizedBox(height: 10),
             if (state.status == MyRequestsStatus.loading && state.items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const SkeletonColumn(count: 3)
             else if (state.status == MyRequestsStatus.failure)
               Column(
                 children: [
@@ -130,200 +130,206 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
                 ),
               ),
             for (final r in state.items) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: AppColors.ink.withValues(alpha: 0.06),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+              FadeSlideIn(
+                key: ValueKey('my-request-${r.id}'),
+                index: state.items.indexOf(r),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.ink.withValues(alpha: 0.06),
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 48,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: r.status == RequestStatus.open
-                                ? AppColors.red.withValues(alpha: 0.08)
-                                : const Color(0xFFF5F0ED),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            r.bloodType,
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 17,
-                              color: r.status == RequestStatus.open
-                                  ? AppColors.red
-                                  : AppColors.ink,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                t.bagsNeeded(r.bagsNeeded),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                urgencyLabel(t, r.urgency),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.red,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: r.status == RequestStatus.open
-                                ? const Color(0xFFEDF7F0)
-                                : const Color(0xFFF3F3F3),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            requestStatusLabel(t, r.status),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: r.status == RequestStatus.open
-                                  ? const Color(0xFF287447)
-                                  : AppColors.muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const AppIcon(
-                          AppIcons.locationPin,
-                          color: AppColors.muted,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            '${r.hospitalName} · ${placeLine(r, lang)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${t.requestDateLabel} ${DateFormat.yMMMd(locale).format(r.createdAt.toLocal())}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
-                      value: r.bagsNeeded > 0
-                          ? (r.bagsCollected / r.bagsNeeded).clamp(0.0, 1.0)
-                          : 0,
-                      minHeight: 4,
-                      borderRadius: BorderRadius.circular(8),
-                      backgroundColor: AppColors.border,
-                    ),
-                    const SizedBox(height: 8),
-                    if (r.status == RequestStatus.open &&
-                        r.selfReportedDonatedCount > 0) ...[
-                      Text(
-                        t.selfReportedBanner(r.selfReportedDonatedCount),
-                        key: Key('self-reported-${r.id}'),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.red,
-                          fontWeight: FontWeight.w700,
-                          height: 1.5,
-                        ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: r.status == RequestStatus.open
+                                  ? AppColors.red.withValues(alpha: 0.08)
+                                  : const Color(0xFFF5F0ED),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              r.bloodType,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                                color: r.status == RequestStatus.open
+                                    ? AppColors.red
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.bagsNeeded(r.bagsNeeded),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  urgencyLabel(t, r.urgency),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.red,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: r.status == RequestStatus.open
+                                  ? const Color(0xFFEDF7F0)
+                                  : const Color(0xFFF3F3F3),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              requestStatusLabel(t, r.status),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: r.status == RequestStatus.open
+                                    ? const Color(0xFF287447)
+                                    : AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const AppIcon(
+                            AppIcons.locationPin,
+                            color: AppColors.muted,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${r.hospitalName} · ${placeLine(r, lang)}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${r.bagsCollected} / ${r.bagsNeeded} · ${t.bagsCollectedLabel}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                t.onTheWayCount(r.onTheWayCount),
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                            ],
+                      Text(
+                        '${t.requestDateLabel} ${DateFormat.yMMMd(locale).format(r.createdAt.toLocal())}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: r.bagsNeeded > 0
+                            ? (r.bagsCollected / r.bagsNeeded).clamp(0.0, 1.0)
+                            : 0,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(8),
+                        backgroundColor: AppColors.border,
+                      ),
+                      const SizedBox(height: 8),
+                      if (r.status == RequestStatus.open &&
+                          r.selfReportedDonatedCount > 0) ...[
+                        Text(
+                          t.selfReportedBanner(r.selfReportedDonatedCount),
+                          key: Key('self-reported-${r.id}'),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.red,
+                            fontWeight: FontWeight.w700,
+                            height: 1.5,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            backgroundColor: AppColors.red.withValues(
-                              alpha: 0.06,
-                            ),
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            textStyle: const TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onPressed: () => _details(context, r),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(t.requestDetails),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.arrow_forward_ios, size: 12),
-                            ],
-                          ),
-                        ),
+                        const SizedBox(height: 6),
                       ],
-                    ),
-                  ],
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${r.bagsCollected} / ${r.bagsNeeded} · ${t.bagsCollectedLabel}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  t.onTheWayCount(r.onTheWayCount),
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.red.withValues(
+                                alpha: 0.06,
+                              ),
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              textStyle: const TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onPressed: () => _details(context, r),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(t.requestDetails),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.arrow_forward_ios, size: 12),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -741,7 +747,18 @@ class _PledgesList extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final s = context.watch<PledgesCubit>().state;
     if (s.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Shimmer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonLine(widthFactor: 0.3, height: 14),
+            SizedBox(height: 10),
+            ShimmerBox(height: 58, radius: 14),
+            SizedBox(height: 10),
+            ShimmerBox(height: 58, radius: 14),
+          ],
+        ),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -5,7 +5,10 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/maps_launcher.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
 import '../../../hospitals/presentation/cubit/hospital_list_cubit.dart';
@@ -116,11 +119,7 @@ class HomeTopHeader extends StatelessWidget {
                 isLabelVisible: unreadNotifications > 0,
                 backgroundColor: homeCrimson,
                 label: Text('$unreadNotifications'),
-                child: const AppIcon(
-                  AppIcons.bell,
-                  color: homeDark,
-                  size: 21,
-                ),
+                child: const AppIcon(AppIcons.bell, color: homeDark, size: 21),
               ),
             ),
           ),
@@ -295,29 +294,28 @@ class BloodTypeChipsRow extends StatelessWidget {
     required bool selected,
     required bool ltr,
     required VoidCallback onTap,
-  }) =>
-      InkWell(
-        onTap: onTap,
+  }) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(999),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? homeDark : homeSoftBg,
         borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? homeDark : homeSoftBg,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            textDirection: ltr ? TextDirection.ltr : null,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? Colors.white : homeDark,
-            ),
-          ),
+      ),
+      child: Text(
+        label,
+        textDirection: ltr ? TextDirection.ltr : null,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          color: selected ? Colors.white : homeDark,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// 4 quick-action icon tiles: اطلب دم، تبرّع، المستشفيات، طلباتي.
@@ -354,11 +352,7 @@ class HomeQuickActionsRow extends StatelessWidget {
         _ActionTile(
           label: lang == 'ar' ? 'التبرعات' : 'Donations',
           onTap: onDonate,
-          icon: const AppIcon(
-            AppIcons.heart,
-            color: homeDark,
-            size: 23,
-          ),
+          icon: const AppIcon(AppIcons.heart, color: homeDark, size: 23),
         ),
         _ActionTile(
           label: lang == 'ar' ? 'المستشفيات' : 'Hospitals',
@@ -567,9 +561,16 @@ class NearbyMapPreviewSection extends StatelessWidget {
                             const SizedBox(
                               width: 12,
                               height: 12,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                              child: Shimmer(
+                                baseColor: AppColors.shimmerOnDarkBase,
+                                highlightColor:
+                                    AppColors.shimmerOnDarkHighlight,
+                                child: ShimmerBox(
+                                  width: 12,
+                                  height: 12,
+                                  shape: BoxShape.circle,
+                                  color: AppColors.shimmerOnDarkBase,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -730,7 +731,13 @@ void showHospitalsDirectorySheet(
                       );
                     }
                     if (state.status == HospitalListStatus.loading) {
-                      return const Center(child: CircularProgressIndicator());
+                      return ListView.separated(
+                        controller: scrollController,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: 4,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, _) => const HospitalRowSkeleton(),
+                      );
                     }
                     if (state.hospitals.isEmpty) {
                       return Center(
@@ -750,39 +757,43 @@ void showHospitalsDirectorySheet(
                           const Divider(height: 1, color: AppColors.border),
                       itemBuilder: (_, i) {
                         final h = state.hospitals[i];
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: homeBlushBg,
-                              borderRadius: BorderRadius.circular(12),
+                        return FadeSlideIn(
+                          key: ValueKey('sheet-hospital-${h.id}'),
+                          index: i,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: homeBlushBg,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.local_hospital_rounded,
+                                color: homeCrimson,
+                                size: 20,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.local_hospital_rounded,
-                              color: homeCrimson,
-                              size: 20,
+                            title: Text(
+                              h.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
                             ),
-                          ),
-                          title: Text(
-                            h.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                            trailing: IconButton(
+                              icon: const Icon(
+                                Icons.directions_rounded,
+                                color: homeCrimson,
+                              ),
+                              onPressed: () {
+                                getIt<MapsLauncher>().openCoordinates(
+                                  h.latitude,
+                                  h.longitude,
+                                );
+                              },
                             ),
-                          ),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.directions_rounded,
-                              color: homeCrimson,
-                            ),
-                            onPressed: () {
-                              getIt<MapsLauncher>().openCoordinates(
-                                h.latitude,
-                                h.longitude,
-                              );
-                            },
                           ),
                         );
                       },
@@ -801,7 +812,9 @@ void showHospitalsDirectorySheet(
 /// Formats relative elapsed time since [lastDonationAt] for the dark donor card.
 String formatLastDonationRelative(DateTime? lastDonationAt, String lang) {
   if (lastDonationAt == null) {
-    return lang == 'ar' ? 'آخر تبرع: لم يُسجل بعد' : 'Last donation: Not recorded';
+    return lang == 'ar'
+        ? 'آخر تبرع: لم يُسجل بعد'
+        : 'Last donation: Not recorded';
   }
   final days = DateTime.now().difference(lastDonationAt.toLocal()).inDays;
   if (lang == 'ar') {
@@ -825,7 +838,8 @@ bool matchesHomeSearch(
   required String? bloodType,
   required String lang,
 }) {
-  if (bloodType != null && r.bloodType.toUpperCase() != bloodType.toUpperCase()) {
+  if (bloodType != null &&
+      r.bloodType.toUpperCase() != bloodType.toUpperCase()) {
     return false;
   }
   final q = query.trim().toLowerCase();

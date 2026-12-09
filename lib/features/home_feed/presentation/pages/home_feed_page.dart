@@ -9,7 +9,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/device_location.dart';
 import '../../../../core/utils/maps_launcher.dart';
+import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
+import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
@@ -31,7 +33,8 @@ class HomeFeedPage extends StatefulWidget {
   State<HomeFeedPage> createState() => _HomeFeedPageState();
 }
 
-class _HomeFeedPageState extends State<HomeFeedPage> {
+class _HomeFeedPageState extends State<HomeFeedPage>
+    with SingleTickerProviderStateMixin {
   static const _filters = RequestFilter.values;
 
   /// Phone position, kept only in memory after the user taps "closest first".
@@ -60,15 +63,106 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
 
   final _urgentIndex = ValueNotifier<int>(0);
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   Timer? _searchDebounce;
   String _searchQuery = '';
   String? _selectedBloodType;
 
+  /// The pinned title + search bar slides away while scrolling down and comes
+  /// back after a 1-second delay when scrolling up (canceled if scrolling down
+  /// resumes before the delay elapses).
+  bool _headerHidden = false;
+  double _lastScrollOffset = 0;
+  Timer? _headerRevealTimer;
+
+  /// 1 = header fully visible, 0 = tucked away above the feed.
+  late final AnimationController _headerReveal;
+
+  void _cancelHeaderRevealTimer() {
+    _headerRevealTimer?.cancel();
+    _headerRevealTimer = null;
+  }
+
+  void _scheduleHeaderReveal() {
+    if (!_headerHidden || (_headerRevealTimer?.isActive ?? false)) return;
+    _headerRevealTimer = Timer(const Duration(seconds: 1), () {
+      _headerRevealTimer = null;
+      if (!mounted || !_headerHidden) return;
+      _setHeaderHidden(false);
+    });
+  }
+
+  void _setHeaderHidden(bool hidden) {
+    _cancelHeaderRevealTimer();
+    if (_headerHidden == hidden) return;
+    setState(() => _headerHidden = hidden);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _headerReveal.value = hidden ? 0 : 1;
+      return;
+    }
+    _headerReveal.animateTo(
+      hidden ? 0 : 1,
+      duration: Duration(milliseconds: hidden ? 260 : 420),
+      curve: hidden ? Curves.easeInOutCubic : Curves.easeOutQuart,
+    );
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final offset = position.pixels;
+    // The header's own slide changes the viewport height and can nudge the
+    // scroll offset; ignore those frames so the animation never stutters.
+    if (_headerReveal.isAnimating) {
+      _lastScrollOffset = offset;
+      return;
+    }
+    final delta = offset - _lastScrollOffset;
+    if (offset <= 8) {
+      _lastScrollOffset = offset;
+      _setHeaderHidden(false);
+      return;
+    }
+    // If the user resumes scrolling down while a reveal is pending, cancel it.
+    if (delta > 8 && _headerRevealTimer != null) {
+      _cancelHeaderRevealTimer();
+    }
+    // Do not hide when there is barely anything left to scroll: collapsing the
+    // header would grow the viewport and clamp the list back to the top.
+    if (delta > 16 &&
+        offset > 60 &&
+        position.extentAfter > 160 &&
+        !_headerHidden) {
+      _setHeaderHidden(true);
+      // Hiding the header grows the viewport; on a short list that can clamp
+      // the scroll position back to the top without another callback, which
+      // would leave the header stuck out of view.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_headerHidden) return;
+        if (!_scrollController.hasClients) return;
+        final pos = _scrollController.position;
+        if (pos.pixels <= 8 || pos.maxScrollExtent <= 8) {
+          _setHeaderHidden(false);
+        }
+      });
+    } else if (delta < -16 && _headerHidden) {
+      _scheduleHeaderReveal();
+    }
+    // Only reset the reference after a real direction change, so small
+    // back-and-forth jitters do not flip the header.
+    if (delta.abs() > 16) _lastScrollOffset = offset;
+  }
+
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _cancelHeaderRevealTimer();
     _urgentIndex.dispose();
     _searchController.dispose();
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    _headerReveal.dispose();
     super.dispose();
   }
 
@@ -337,6 +431,12 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
   @override
   void initState() {
     super.initState();
+    _headerReveal = AnimationController(
+      vsync: this,
+      value: 1,
+      duration: const Duration(milliseconds: 240),
+    );
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) getIt<PushRegistrar>().onSignedIn();
     });
@@ -554,349 +654,458 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
         ? allVisibleRequests.where((r) => r.governorateId == userGovId).length
         : allVisibleRequests.length;
 
+    // The greeting and search stay pinned at the top; the filter chips scroll
+    // with the feed, and the pinned part slides away when scrolling down.
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Column(
+        children: [
+          HomeTopHeader(
+            locationLabel: locationLabel,
+            unreadNotifications: unread,
+            onLocationTap: _chooseLocation,
+            onNotificationsTap: () => context.go('/notifications'),
+          ),
+          const SizedBox(height: 14),
+          HomeSearchBar(
+            controller: _searchController,
+            onChanged: _onSearchChanged,
+            onFilterTap: () => _openFilterSheet(feed, filterLabels),
+            hasActiveFilter: feed.query.hasFilters || _sortByDistance,
+          ),
+        ],
+      ),
+    );
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 512),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (n) {
-            if (n.metrics.axis == Axis.vertical &&
-                n.metrics.extentAfter < 300) {
-              final f = context.read<FeedCubit>();
-              if (f.state.loadMoreFailure == null) f.loadMore();
-            }
-            return false;
-          },
-          child: RefreshIndicator(
-            onRefresh: () async {
-              context.read<ProfileCubit>().load();
-              await context.read<FeedCubit>().load();
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 10, bottom: 24),
-              children:
-                  <Widget>[
-                        HomeTopHeader(
-                          locationLabel: locationLabel,
-                          unreadNotifications: unread,
-                          onLocationTap: _chooseLocation,
-                          onNotificationsTap: () => context.go('/notifications'),
+        child: Column(
+          children: [
+            AnimatedBuilder(
+              animation: _headerReveal,
+              builder: (context, child) {
+                final t = _headerReveal.value.clamp(0.0, 1.0);
+                return IgnorePointer(
+                  ignoring: t < 0.1,
+                  child: ClipRect(
+                    child: Align(
+                      alignment: AlignmentDirectional.bottomStart,
+                      heightFactor: t,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - t) * -18),
+                        child: Opacity(
+                          opacity: Curves.easeOut.transform(t),
+                          child: child,
                         ),
-                        const SizedBox(height: 14),
-                        HomeSearchBar(
-                          controller: _searchController,
-                          onChanged: _onSearchChanged,
-                          onFilterTap: () =>
-                              _openFilterSheet(feed, filterLabels),
-                          hasActiveFilter:
-                              feed.query.hasFilters || _sortByDistance,
-                        ),
-                        const SizedBox(height: 14),
-                        BloodTypeChipsRow(
-                          selectedBloodType: _selectedBloodType,
-                          onSelected: (bt) {
-                            setState(() => _selectedBloodType = bt);
-                            _applyQuery(
-                              bloodType: bt,
-                              clearBloodType: bt == null,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        if (profile != null) ...[
-                          DonationReadinessCard(
-                            isAvailable: profile.isAvailable,
-                            bloodType: profile.bloodType,
-                            loading: _updatingAvailability,
-                            onChanged: _setAvailability,
-                            lastDonationAt: profile.lastDonationAt,
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        HomeQuickActionsRow(
-                          onRequestBlood: () => context.push('/blood-request'),
-                          onDonate: () => context.push('/donations'),
-                          onHospitals: () => context.push('/hospitals'),
-                          onMyRequests: () => context.go('/requests'),
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              lang == 'ar' ? 'طلبات عاجلة' : 'Urgent requests',
-                              style: const TextStyle(
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w600,
-                                color: homeDark,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: header,
+            ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.metrics.axis == Axis.vertical) {
+                    if (_headerHidden &&
+                        n is ScrollEndNotification &&
+                        n.metrics.pixels <= 8) {
+                      _setHeaderHidden(false);
+                    }
+                    if (n.metrics.extentAfter < 300) {
+                      final f = context.read<FeedCubit>();
+                      if (f.state.loadMoreFailure == null) f.loadMore();
+                    }
+                  }
+                  return false;
+                },
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    context.read<ProfileCubit>().load();
+                    await context.read<FeedCubit>().load();
+                  },
+                  child: ListView(
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 6, bottom: 24),
+                    children:
+                        <Widget>[
+                              BloodTypeChipsRow(
+                                selectedBloodType: _selectedBloodType,
+                                onSelected: (bt) {
+                                  setState(() => _selectedBloodType = bt);
+                                  _applyQuery(
+                                    bloodType: bt,
+                                    clearBloodType: bt == null,
+                                  );
+                                },
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedBloodType = null;
-                                  _searchQuery = '';
-                                  _searchController.clear();
-                                });
-                                context.read<FeedCubit>().load(
-                                  FeedQuery(
-                                    filter:
-                                        feed.query.filter ==
-                                            RequestFilter.urgent
-                                        ? RequestFilter.all
-                                        : RequestFilter.urgent,
-                                  ),
-                                );
-                              },
-                              style: TextButton.styleFrom(
-                                foregroundColor: homeCrimson,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
+                              const SizedBox(height: 14),
+                              if (profile != null) ...[
+                                DonationReadinessCard(
+                                  isAvailable: profile.isAvailable,
+                                  bloodType: profile.bloodType,
+                                  loading: _updatingAvailability,
+                                  onChanged: _setAvailability,
+                                  lastDonationAt: profile.lastDonationAt,
                                 ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                const SizedBox(height: 16),
+                              ],
+                              HomeQuickActionsRow(
+                                onRequestBlood: () =>
+                                    context.push('/blood-request'),
+                                onDonate: () => context.push('/donations'),
+                                onHospitals: () => context.push('/hospitals'),
+                                onMyRequests: () => context.go('/requests'),
                               ),
-                              child: Text(
-                                feed.query.filter == RequestFilter.urgent
-                                    ? t.showAllRequests
-                                    : (lang == 'ar' ? 'عرض الكل' : 'See all'),
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        if (urgentRequests.isNotEmpty) ...[
-                          LayoutBuilder(
-                            key: const Key('urgent-edge-to-edge'),
-                            builder: (context, constraints) =>
-                                NotificationListener<ScrollNotification>(
-                                  onNotification: (notification) {
-                                    if (notification.metrics.axis ==
-                                        Axis.horizontal) {
-                                      final step =
-                                          (constraints.maxWidth - 32) * 0.94 +
-                                          10;
-                                      _urgentIndex.value =
-                                          (notification.metrics.pixels / step)
-                                              .round()
-                                              .clamp(
-                                                0,
-                                                urgentRequests.length - 1,
-                                              );
-                                    }
-                                    return false;
-                                  },
-                                  child: SingleChildScrollView(
-                                    key: const Key('urgent-requests-scroll'),
-                                    scrollDirection: Axis.horizontal,
-                                    padding: const EdgeInsetsDirectional.only(
-                                      start: 16,
-                                      end: 16,
+                              const SizedBox(height: 18),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    lang == 'ar'
+                                        ? 'طلبات عاجلة'
+                                        : 'Urgent requests',
+                                    style: const TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: homeDark,
                                     ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (final urgent in urgentRequests)
-                                          Padding(
-                                            padding: EdgeInsetsDirectional.only(
-                                              end:
-                                                  urgentRequests.length > 1 &&
-                                                      urgent.id !=
-                                                          urgentRequests.last.id
-                                                  ? 10
-                                                  : 0,
-                                            ),
-                                            child: SizedBox(
-                                              width:
-                                                  (constraints.maxWidth - 32) *
-                                                  (urgentRequests.length > 1
-                                                      ? 0.94
-                                                      : 1),
-                                              child: UrgentRequestCard(
-                                                request: urgent,
-                                                canDonate:
-                                                    profile?.isAvailable ??
-                                                    true,
-                                                distanceKm: _position != null
-                                                    ? _distanceTo(urgent)
-                                                    : null,
-                                                onDonate: () => _donate(urgent),
-                                                onCall: () =>
-                                                    _callOrDonate(urgent),
-                                                onShare: () => _share(urgent),
-                                                onViewMine: () =>
-                                                    context.go('/requests'),
-                                                onReport: urgent.isMine
-                                                    ? null
-                                                    : () => _report(
-                                                        ReportTarget.request,
-                                                        urgent.id,
-                                                      ),
-                                              ),
-                                            ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _selectedBloodType = null;
+                                        _searchQuery = '';
+                                        _searchController.clear();
+                                      });
+                                      context.read<FeedCubit>().load(
+                                        FeedQuery(
+                                          filter:
+                                              feed.query.filter ==
+                                                  RequestFilter.urgent
+                                              ? RequestFilter.all
+                                              : RequestFilter.urgent,
+                                        ),
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: homeCrimson,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(
+                                      feed.query.filter == RequestFilter.urgent
+                                          ? t.showAllRequests
+                                          : (lang == 'ar'
+                                                ? 'عرض الكل'
+                                                : 'See all'),
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              if (urgentRequests.isNotEmpty) ...[
+                                LayoutBuilder(
+                                  key: const Key('urgent-edge-to-edge'),
+                                  builder: (context, constraints) =>
+                                      NotificationListener<ScrollNotification>(
+                                        onNotification: (notification) {
+                                          if (notification.metrics.axis ==
+                                              Axis.horizontal) {
+                                            final step =
+                                                (constraints.maxWidth - 32) *
+                                                    0.94 +
+                                                10;
+                                            _urgentIndex.value =
+                                                (notification.metrics.pixels /
+                                                        step)
+                                                    .round()
+                                                    .clamp(
+                                                      0,
+                                                      urgentRequests.length - 1,
+                                                    );
+                                          }
+                                          return false;
+                                        },
+                                        child: SingleChildScrollView(
+                                          key: const Key(
+                                            'urgent-requests-scroll',
                                           ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                          ),
-                          if (urgentRequests.length > 1)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: ValueListenableBuilder<int>(
-                                valueListenable: _urgentIndex,
-                                builder: (context, selected, _) => Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    for (
-                                      var i = 0;
-                                      i < urgentRequests.length;
-                                      i++
-                                    )
-                                      AnimatedContainer(
-                                        key: Key('urgent-dot-$i'),
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        width:
-                                            i ==
-                                                selected.clamp(
-                                                  0,
-                                                  urgentRequests.length - 1,
-                                                )
-                                            ? 16
-                                            : 6,
-                                        height: 6,
-                                        margin: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color:
-                                              i ==
-                                                  selected.clamp(
-                                                    0,
-                                                    urgentRequests.length - 1,
-                                                  )
-                                              ? homeCrimson
-                                              : AppColors.border,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
+                                          scrollDirection: Axis.horizontal,
+                                          padding:
+                                              const EdgeInsetsDirectional.only(
+                                                start: 16,
+                                                end: 16,
+                                              ),
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              for (final urgent
+                                                  in urgentRequests)
+                                                Padding(
+                                                  padding:
+                                                      EdgeInsetsDirectional.only(
+                                                        end:
+                                                            urgentRequests
+                                                                        .length >
+                                                                    1 &&
+                                                                urgent.id !=
+                                                                    urgentRequests
+                                                                        .last
+                                                                        .id
+                                                            ? 10
+                                                            : 0,
+                                                      ),
+                                                  child: FadeSlideIn(
+                                                    key: ValueKey(
+                                                      'urgent-${urgent.id}',
+                                                    ),
+                                                    index: urgentRequests
+                                                        .indexOf(urgent),
+                                                    child: SizedBox(
+                                                      width:
+                                                          (constraints
+                                                                  .maxWidth -
+                                                              32) *
+                                                          (urgentRequests
+                                                                      .length >
+                                                                  1
+                                                              ? 0.94
+                                                              : 1),
+                                                      child: UrgentRequestCard(
+                                                        request: urgent,
+                                                        canDonate:
+                                                            profile
+                                                                ?.isAvailable ??
+                                                            true,
+                                                        distanceKm:
+                                                            _position != null
+                                                            ? _distanceTo(
+                                                                urgent,
+                                                              )
+                                                            : null,
+                                                        onDonate: () =>
+                                                            _donate(urgent),
+                                                        onCall: () =>
+                                                            _callOrDonate(
+                                                              urgent,
+                                                            ),
+                                                        onShare: () =>
+                                                            _share(urgent),
+                                                        onViewMine: () =>
+                                                            context.go(
+                                                              '/requests',
+                                                            ),
+                                                        onReport: urgent.isMine
+                                                            ? null
+                                                            : () => _report(
+                                                                ReportTarget
+                                                                    .request,
+                                                                urgent.id,
+                                                              ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                       ),
+                                ),
+                                if (urgentRequests.length > 1)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: ValueListenableBuilder<int>(
+                                      valueListenable: _urgentIndex,
+                                      builder: (context, selected, _) => Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < urgentRequests.length;
+                                            i++
+                                          )
+                                            AnimatedContainer(
+                                              key: Key('urgent-dot-$i'),
+                                              duration: const Duration(
+                                                milliseconds: 180,
+                                              ),
+                                              width:
+                                                  i ==
+                                                      selected.clamp(
+                                                        0,
+                                                        urgentRequests.length -
+                                                            1,
+                                                      )
+                                                  ? 16
+                                                  : 6,
+                                              height: 6,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 3,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    i ==
+                                                        selected.clamp(
+                                                          0,
+                                                          urgentRequests
+                                                                  .length -
+                                                              1,
+                                                        )
+                                                    ? homeCrimson
+                                                    : AppColors.border,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 12),
+                              ],
+                              if (feed.status == FeedStatus.loading &&
+                                  feed.requests.isEmpty &&
+                                  feed.posts.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 6),
+                                  child: HomeFeedSkeleton(),
+                                )
+                              else if (feed.status == FeedStatus.failure)
+                                _message(
+                                  failureMessage(t, feed.failure!),
+                                  action: TextButton(
+                                    onPressed: () =>
+                                        context.read<FeedCubit>().load(),
+                                    child: Text(t.retry),
+                                  ),
+                                )
+                              else ...[
+                                if (list.isEmpty && urgentRequests.isEmpty)
+                                  _emptyState(t, feed.query.filter, profile),
+                                for (var i = 0; i < list.length; i++) ...[
+                                  FadeSlideIn(
+                                    key: ValueKey('request-${list[i].id}'),
+                                    index: i,
+                                    child: CompactRequestCard(
+                                      request: list[i],
+                                      canDonate: profile?.isAvailable ?? true,
+                                      distanceKm: _position != null
+                                          ? _distanceTo(list[i])
+                                          : null,
+                                      onDonate: () => _donate(list[i]),
+                                      onShare: () => _share(list[i]),
+                                      onReport: () => _report(
+                                        ReportTarget.request,
+                                        list[i].id,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                const SizedBox(height: 6),
+                                NearbyMapPreviewSection(
+                                  nearbyCount: nearbyCount,
+                                  governorateName: governorateText,
+                                  loading: _locating,
+                                  onOpenMap: () =>
+                                      _openNearbyMap(allVisibleRequests),
+                                ),
+                                const SizedBox(height: 16),
+                                if (feed.query.filter == RequestFilter.all &&
+                                    _searchQuery.trim().isEmpty &&
+                                    _selectedBloodType == null)
+                                  for (
+                                    var i = 0;
+                                    i < feed.posts.length;
+                                    i++
+                                  ) ...[
+                                    FadeSlideIn(
+                                      key: ValueKey('post-${feed.posts[i].id}'),
+                                      index: i,
+                                      child: CommunityPostCard(
+                                        post: feed.posts[i],
+                                        onReact: (r) => context
+                                            .read<FeedCubit>()
+                                            .react(feed.posts[i].id, r),
+                                        onReport: () => _report(
+                                          ReportTarget.post,
+                                          feed.posts[i].id,
+                                        ),
+                                        onDelete: () async {
+                                          if (await context
+                                                  .read<FeedCubit>()
+                                                  .deletePost(
+                                                    feed.posts[i].id,
+                                                  ) &&
+                                              mounted) {
+                                            _snack(t.postDeleted);
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
                                   ],
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 12),
-                        ],
-                        if (feed.status == FeedStatus.loading &&
-                            feed.requests.isEmpty &&
-                            feed.posts.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 30),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else if (feed.status == FeedStatus.failure)
-                          _message(
-                            failureMessage(t, feed.failure!),
-                            action: TextButton(
-                              onPressed: () => context.read<FeedCubit>().load(),
-                              child: Text(t.retry),
-                            ),
-                          )
-                        else ...[
-                          if (list.isEmpty && urgentRequests.isEmpty)
-                            _emptyState(t, feed.query.filter, profile),
-                          for (final r in list) ...[
-                            CompactRequestCard(
-                              request: r,
-                              canDonate: profile?.isAvailable ?? true,
-                              distanceKm: _position != null
-                                  ? _distanceTo(r)
-                                  : null,
-                              onDonate: () => _donate(r),
-                              onShare: () => _share(r),
-                              onReport: () =>
-                                  _report(ReportTarget.request, r.id),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          const SizedBox(height: 6),
-                          NearbyMapPreviewSection(
-                            nearbyCount: nearbyCount,
-                            governorateName: governorateText,
-                            loading: _locating,
-                            onOpenMap: () => _openNearbyMap(allVisibleRequests),
-                          ),
-                          const SizedBox(height: 16),
-                          if (feed.query.filter == RequestFilter.all &&
-                              _searchQuery.trim().isEmpty &&
-                              _selectedBloodType == null)
-                            for (final post in feed.posts) ...[
-                              CommunityPostCard(
-                                post: post,
-                                onReact: (r) =>
-                                    context.read<FeedCubit>().react(post.id, r),
-                                onReport: () =>
-                                    _report(ReportTarget.post, post.id),
-                                onDelete: () async {
-                                  if (await context
-                                          .read<FeedCubit>()
-                                          .deletePost(post.id) &&
-                                      mounted) {
-                                    _snack(t.postDeleted);
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                          if (feed.loadMoreFailure != null)
-                            _message(
-                              t.loadMoreFailed,
-                              action: TextButton(
-                                key: const Key('load-more-retry'),
-                                onPressed: () =>
-                                    context.read<FeedCubit>().loadMore(),
-                                child: Text(t.retry),
-                              ),
+                                if (feed.loadMoreFailure != null)
+                                  _message(
+                                    t.loadMoreFailed,
+                                    action: TextButton(
+                                      key: const Key('load-more-retry'),
+                                      onPressed: () =>
+                                          context.read<FeedCubit>().loadMore(),
+                                      child: Text(t.retry),
+                                    ),
+                                  )
+                                else if (feed.loadingMore)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 4),
+                                    child: RequestCardSkeleton(),
+                                  )
+                                else if (feed.hasMore &&
+                                    (feed.query.filter == RequestFilter.all ||
+                                        feed.requestsNext != null))
+                                  Center(
+                                    child: TextButton(
+                                      key: const Key('load-more'),
+                                      onPressed: () =>
+                                          context.read<FeedCubit>().loadMore(),
+                                      child: Text(t.loadMore),
+                                    ),
+                                  ),
+                              ],
+                            ]
+                            .map(
+                              (child) =>
+                                  child.key == const Key('urgent-edge-to-edge')
+                                  ? child
+                                  : Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: child,
+                                    ),
                             )
-                          else if (feed.loadingMore)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: Center(child: CircularProgressIndicator()),
-                            )
-                          else if (feed.hasMore &&
-                              (feed.query.filter == RequestFilter.all ||
-                                  feed.requestsNext != null))
-                            Center(
-                              child: TextButton(
-                                key: const Key('load-more'),
-                                onPressed: () =>
-                                    context.read<FeedCubit>().loadMore(),
-                                child: Text(t.loadMore),
-                              ),
-                            ),
-                        ],
-                      ]
-                      .map(
-                        (child) => child.key == const Key('urgent-edge-to-edge')
-                            ? child
-                            : Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: child,
-                              ),
-                      )
-                      .toList(),
+                            .toList(),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
