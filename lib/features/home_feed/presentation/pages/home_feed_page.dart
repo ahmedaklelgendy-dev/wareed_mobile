@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -58,14 +60,49 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
 
   final _urgentIndex = ValueNotifier<int>(0);
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
   String? _selectedBloodType;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _urgentIndex.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _applyQuery({
+    RequestFilter? filter,
+    String? bloodType,
+    bool clearBloodType = false,
+    Urgency? urgency,
+    bool clearUrgency = false,
+    String? search,
+  }) {
+    final current = context.read<FeedCubit>().state.query;
+    final nextSearch = (search ?? _searchQuery).trim();
+    final nextBlood = clearBloodType ? null : (bloodType ?? _selectedBloodType);
+    final nextUrgency = clearUrgency ? null : (urgency ?? current.urgency);
+    context.read<FeedCubit>().load(
+      FeedQuery(
+        filter: filter ?? current.filter,
+        bloodType: nextBlood,
+        urgency: nextUrgency,
+        search: nextSearch.isEmpty ? null : nextSearch,
+        governorateId: current.governorateId,
+        districtId: current.districtId,
+      ),
+    );
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      _applyQuery(search: value);
+    });
   }
 
   Future<void> _callOrDonate(BloodRequest r) async {
@@ -136,13 +173,69 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                     side: BorderSide.none,
                     onSelected: (_) {
                       Navigator.pop(sheetContext);
-                      context.read<FeedCubit>().load(
-                        FeedQuery(filter: _filters[index]),
-                      );
+                      _applyQuery(filter: _filters[index]);
                     },
                   ),
               ],
             ),
+            const SizedBox(height: 14),
+            Text(
+              lang == 'ar' ? 'درجة الاستعجال' : 'Urgency',
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: homeDark,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final u in Urgency.values)
+                  ChoiceChip(
+                    label: Text(urgencyLabel(t, u)),
+                    selected: feed.query.urgency == u,
+                    showCheckmark: false,
+                    selectedColor: homeCrimson,
+                    backgroundColor: homeSoftBg,
+                    labelStyle: TextStyle(
+                      color: feed.query.urgency == u ? Colors.white : homeDark,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: const StadiumBorder(),
+                    side: BorderSide.none,
+                    onSelected: (_) {
+                      Navigator.pop(sheetContext);
+                      final same = feed.query.urgency == u;
+                      _applyQuery(urgency: same ? null : u, clearUrgency: same);
+                    },
+                  ),
+              ],
+            ),
+            if (feed.query.hasFilters) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    _searchDebounce?.cancel();
+                    setState(() {
+                      _selectedBloodType = null;
+                      _searchQuery = '';
+                      _searchController.clear();
+                    });
+                    context.read<FeedCubit>().load(const FeedQuery());
+                  },
+                  child: Text(
+                    lang == 'ar' ? 'مسح كل الفلاتر' : 'Clear all filters',
+                    style: const TextStyle(color: homeCrimson),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             const Divider(height: 1, color: AppColors.border),
             ListTile(
@@ -492,18 +585,22 @@ class _HomeFeedPageState extends State<HomeFeedPage> {
                         const SizedBox(height: 14),
                         HomeSearchBar(
                           controller: _searchController,
-                          onChanged: (v) => setState(() => _searchQuery = v),
+                          onChanged: _onSearchChanged,
                           onFilterTap: () =>
                               _openFilterSheet(feed, filterLabels),
                           hasActiveFilter:
-                              feed.query.filter != RequestFilter.all ||
-                              _sortByDistance,
+                              feed.query.hasFilters || _sortByDistance,
                         ),
                         const SizedBox(height: 14),
                         BloodTypeChipsRow(
                           selectedBloodType: _selectedBloodType,
-                          onSelected: (bt) =>
-                              setState(() => _selectedBloodType = bt),
+                          onSelected: (bt) {
+                            setState(() => _selectedBloodType = bt);
+                            _applyQuery(
+                              bloodType: bt,
+                              clearBloodType: bt == null,
+                            );
+                          },
                         ),
                         const SizedBox(height: 14),
                         if (profile != null) ...[

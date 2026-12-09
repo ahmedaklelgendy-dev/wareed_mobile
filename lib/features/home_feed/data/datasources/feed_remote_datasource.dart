@@ -10,10 +10,16 @@ class FeedRemoteDataSource {
   final ApiClient api;
 
   Future<PagedList<BloodRequest>> feed(FeedQuery q, {String? cursor}) async {
+    final trimmedSearch = q.search?.trim();
     final body = await api.get(
       ApiConstants.requests,
       query: {
         'filter': q.filter.api,
+        'bloodType': q.bloodType,
+        'urgency': q.urgency?.api,
+        'search': (trimmedSearch != null && trimmedSearch.isNotEmpty)
+            ? trimmedSearch
+            : null,
         'governorateId': q.governorateId,
         'districtId': q.districtId,
         ...PaginationInfo.queryForToken(cursor, 'cursor'),

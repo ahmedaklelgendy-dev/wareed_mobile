@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/network/locations_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/egypt_locations.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -108,7 +109,11 @@ class _HospitalFieldState extends State<HospitalField> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _picker(t, hospitals),
-              if (mismatch) _DistrictWarning(districtId: picked.districtId!),
+              if (mismatch)
+                _DistrictWarning(
+                  governorateId: picked.governorateId,
+                  districtId: picked.districtId!,
+                ),
             ],
           );
         }
@@ -185,22 +190,39 @@ class _HospitalFieldState extends State<HospitalField> {
 /// The picked hospital is registered in another district than the one chosen
 /// for the request. The user decides; nothing is changed silently.
 class _DistrictWarning extends StatelessWidget {
-  const _DistrictWarning({required this.districtId});
+  const _DistrictWarning({
+    required this.governorateId,
+    required this.districtId,
+  });
+  final String governorateId;
   final String districtId;
+
+  Future<String?> _resolveName(String lang) async {
+    if (getIt.isRegistered<LocationsApi>()) {
+      try {
+        final list = await getIt<LocationsApi>().districts(governorateId);
+        final hit = list
+            .where((d) => d.id == districtId)
+            .map((d) => d.name(lang))
+            .firstOrNull;
+        if (hit != null) return hit;
+      } catch (_) {}
+    }
+    final data = await EgyptLocations.load();
+    return data.districts
+        .where((d) => d.id == districtId)
+        .map((d) => d.name(lang))
+        .firstOrNull;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
-    return FutureBuilder<EgyptLocations>(
-      future: EgyptLocations.load(),
+    return FutureBuilder<String?>(
+      future: _resolveName(lang),
       builder: (context, snapshot) {
-        final data = snapshot.data;
-        if (data == null) return const SizedBox.shrink();
-        final name = data.districts
-            .where((d) => d.id == districtId)
-            .map((d) => d.name(lang))
-            .firstOrNull;
+        final name = snapshot.data;
         if (name == null) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: 6),

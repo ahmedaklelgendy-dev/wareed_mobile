@@ -1,5 +1,6 @@
 import 'package:damy/core/storage/token_store.dart';
 import 'package:damy/core/widgets/force_update_gate.dart';
+import 'package:damy/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +68,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: ForceUpdateGate(
           api: api,
           child: const Scaffold(body: Text('HOME')),
@@ -95,6 +98,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: ForceUpdateGate(
           api: api,
           child: const Scaffold(body: Text('HOME')),
@@ -123,6 +128,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: ForceUpdateGate(
           api: api,
           child: const Scaffold(body: Text('HOME')),

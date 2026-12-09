@@ -1,4 +1,5 @@
 import 'package:damy/core/storage/token_store.dart';
+import 'package:damy/features/blood_request/domain/entities/blood_request.dart';
 import 'package:damy/features/donations/data/datasources/donations_remote_datasource.dart';
 import 'package:damy/features/home_feed/data/datasources/feed_remote_datasource.dart';
 import 'package:damy/features/home_feed/domain/entities/home_data.dart';
@@ -136,5 +137,25 @@ void main() {
     b.on('GET /x', (_) => FakeReply([1, 2]));
     expect(await b.client(MemoryTokenStore()).getAll('/x'), [1, 2]);
     expect(b.calls.length, 1);
+  });
+
+  test('FeedRemoteDataSource forwards search, bloodType, and urgency to GET /requests', () async {
+    final b = FakeBackend();
+    b.on('GET /requests', (_) => FakeReply({
+      'items': [requestJson(id: 10)],
+      'pagination': {'page': 1, 'limit': 20, 'total': 1, 'pages': 1},
+    }));
+    final feed = FeedRemoteDataSource(b.client(MemoryTokenStore()));
+    await feed.feed(
+      const FeedQuery(
+        filter: RequestFilter.all,
+        bloodType: 'O+',
+        urgency: Urgency.critical,
+        search: 'المنصورة',
+      ),
+    );
+    expect(b.calls.single.query['bloodType'], 'O+');
+    expect(b.calls.single.query['urgency'], 'critical');
+    expect(b.calls.single.query['search'], 'المنصورة');
   });
 }
