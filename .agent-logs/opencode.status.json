@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "opencode",
-    "task":  "Read-only audit of this Flutter app (do NOT modify any files). Inspect lib/, pubspec.yaml, features, routing, state management, services/backend, and TODOs. Identify what is missing or incomplete in features and architecture. End your response with a compact bullet summary (max 25 lines) listing: 1) Current features implemented, 2) Missing/incomplete features \u0026 broken flows, 3) Priority technical/feature gaps.",
-    "status":  "Quota Failover",
-    "errorType":  "quota",
-    "exitCode":  0,
-    "started":  "2026-12-08T13:54:29.4582131+02:00",
-    "duration":  "239s"
+    "task":  "Update this Flutter app in d:\\js\\damy with two changes: 1) Change the app icon to the image at C:/Users/Ahmed/.gemini/antigravity/brain/cbfe607b-4a2e-4cb5-91cc-5536de7f5bc3/.user_uploaded/media_1796836538308_80080ef0.jpg. Because that image is wide/rectangular on a white background, first create a clean square 1024x1024 PNG version with white background and proper padding (centered, not stretched or clipped) saved in assets/ (e.g. assets/icon/app_icon.png or replacing any existing icon source in pubspec.yaml). Use flutter_launcher_icons (check pubspec.yaml first, add as dev_dependency if needed, configure Android adaptive icon with #FFFFFF background and padded foreground, iOS, and web if present) and run it to generate all platform icons. 2) Change the app name to Arabic \u0027وريد\u0027 and English \u0027Wareed\u0027 with proper Arabic + English localization: on Android set android:label=\u0027@string/app_name\u0027 in AndroidManifest.xml, create/update res/values/strings.xml with app_name=Wareed and res/values-ar/strings.xml with app_name=وريد; on iOS update Info.plist and add en.lproj/InfoPlist.strings (Wareed) and ar.lproj/InfoPlist.strings (وريد) if ios/ exists; in Flutter lib/ find where the app name (e.g. Damy / دمي) is defined in MaterialApp, l10n/arb files, or UI titles and update to Wareed (en) and وريد (ar); also update web/index.html and web/manifest.json if present. Finally run flutter analyze (or dart analyze) to verify no errors and summarize changed files.",
+    "status":  "Running",
+    "errorType":  null,
+    "exitCode":  null,
+    "started":  "2026-12-09T19:16:26.9871549+02:00",
+    "duration":  "0s"
 }

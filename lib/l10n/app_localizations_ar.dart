@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appName => 'قطره دم';
+  String get appName => 'وريد';
 
   @override
   String get home => 'الرئيسية';
@@ -28,7 +28,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
-  String get authBrand => 'قطره دم';
+  String get authBrand => 'وريد';
 
   @override
   String get authTagline => 'كل قطرة بتفرق';
@@ -285,7 +285,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get termsUseBody =>
-      'قطره دم بيساعد الناس تتواصل حول احتياجات التبرع بالدم. التطبيق مش بيتحقق من الطلبات ولا المتبرعين ولا التبرعات.';
+      'وريد بيساعد الناس تتواصل حول احتياجات التبرع بالدم. التطبيق مش بيتحقق من الطلبات ولا المتبرعين ولا التبرعات.';
 
   @override
   String get termsAccuracyTitle => 'المحتوى والاستخدام المسؤول';
@@ -303,7 +303,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'قطره دم بيجمع طلبات الدم والمتبرعين في مكان واحد. التصميم عربي أولًا مع دعم الإنجليزية. التطبيق مش بيتحقق من التبرعات ولا بيدّي نصيحة طبية.';
+      'وريد بيجمع طلبات الدم والمتبرعين في مكان واحد. التصميم عربي أولًا مع دعم الإنجليزية. التطبيق مش بيتحقق من التبرعات ولا بيدّي نصيحة طبية.';
 
   @override
   String get helpRequestTitle => 'إزاي أعمل طلب؟';
@@ -595,7 +595,7 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'كيسان',
       one: 'كيس واحد',
     );
-    return 'مطلوب دم: $_temp0 فصيلة $type في $hospital، $place. افتح تطبيق قطره دم للمساعدة.';
+    return 'مطلوب دم: $_temp0 فصيلة $type في $hospital، $place. افتح تطبيق وريد للمساعدة.';
   }
 
   @override
