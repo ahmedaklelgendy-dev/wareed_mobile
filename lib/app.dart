@@ -80,18 +80,23 @@ class _DamyAppState extends State<DamyApp> {
   void _queueNotification(Map<String, dynamic> data) {
     final type = data['type'];
     final id = int.tryParse('${data['postId'] ?? ''}');
-    if (id == null || id <= 0) return;
-    if (type == 'new_donation') {
-      _pendingNotificationRoute = '/donations/$id';
-    } else if (const {
-      'new_request',
-      'pledge',
-      'pledge_update',
-      'request_status',
-    }.contains(type)) {
-      _pendingNotificationRoute = '/request-details/$id';
-    } else {
-      return;
+    final hasId = id != null && id > 0;
+    switch (type) {
+      case 'new_donation':
+        _pendingNotificationRoute = hasId ? '/donations/$id' : '/donations';
+      case 'contact_reply':
+        _pendingNotificationRoute = '/contact';
+      case 'new_request':
+        _pendingNotificationRoute = hasId ? '/request-details/$id' : '/';
+      case 'pledge':
+      case 'pledge_update':
+      case 'request_status':
+      case 'request_fulfilled':
+      case 'request_cancelled':
+        _pendingNotificationRoute =
+            hasId ? '/request-details/$id' : '/requests';
+      default:
+        return;
     }
     _openPendingNotification();
   }
@@ -107,7 +112,11 @@ class _DamyAppState extends State<DamyApp> {
     _pendingNotificationRoute = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _auth.state.status == AuthStatus.authenticated) {
-        _router.push(route);
+        if (route == '/' || route == '/requests') {
+          _router.go(route);
+        } else {
+          _router.push(route);
+        }
       }
     });
     WidgetsBinding.instance.ensureVisualUpdate();

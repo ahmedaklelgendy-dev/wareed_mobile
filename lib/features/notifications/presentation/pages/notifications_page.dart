@@ -136,28 +136,41 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                   );
                                   context.read<FeedCubit>().load();
                                   context.read<ProfileCubit>().load();
-                                  if (n.type == 'new_donation' &&
-                                      n.postId != null) {
-                                    context.push('/donations/${n.postId}');
-                                    return;
+                                  final postId = n.postId;
+                                  final hasPostId =
+                                      postId != null && postId > 0;
+                                  switch (n.type) {
+                                    case 'new_donation':
+                                      if (hasPostId) {
+                                        context.push('/donations/$postId');
+                                      } else {
+                                        context.push('/donations');
+                                      }
+                                    case 'contact_reply':
+                                      context.push('/contact');
+                                    case 'new_request':
+                                      if (hasPostId) {
+                                        context.push(
+                                          '/request-details/$postId',
+                                        );
+                                      } else {
+                                        context.go('/');
+                                      }
+                                    case 'pledge':
+                                    case 'pledge_update':
+                                    case 'request_status':
+                                    case 'request_fulfilled':
+                                    case 'request_cancelled':
+                                      if (hasPostId) {
+                                        context.push(
+                                          '/request-details/$postId',
+                                        );
+                                      } else {
+                                        context.go('/requests');
+                                      }
+                                    default:
+                                      context.go('/requests');
                                   }
-                                  if (n.postId != null &&
-                                      const {
-                                        'new_request',
-                                        'pledge',
-                                        'pledge_update',
-                                        'request_status',
-                                      }.contains(n.type)) {
-                                    context.push(
-                                      '/request-details/${n.postId}',
-                                    );
-                                    return;
-                                  }
-                                  context.go(switch (n.type) {
-                                    'new_request' => '/',
-                                    'new_donation' => '/?tab=donations',
-                                    _ => '/requests',
-                                  });
                                 },
                                 child: Container(
                                   padding: const EdgeInsets.all(14),
