@@ -16,6 +16,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
+import '../../../donations/presentation/cubit/donor_ticker_cubit.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../../core/di/injection.dart';
@@ -724,7 +725,14 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                 child: RefreshIndicator(
                   onRefresh: () async {
                     context.read<ProfileCubit>().load();
-                    await context.read<FeedCubit>().load();
+                    Future<void> tickerRefresh = Future.value();
+                    try {
+                      tickerRefresh = context.read<DonorTickerCubit>().load();
+                    } catch (_) {}
+                    await Future.wait([
+                      context.read<FeedCubit>().load(),
+                      tickerRefresh,
+                    ]);
                   },
                   child: ListView(
                     controller: _scrollController,
