@@ -1,10 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../app.dart';
 
+import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
@@ -24,10 +28,90 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  bool _uploadingAvatar = false;
+
   @override
   void initState() {
     super.initState();
     context.read<ProfileCubit>().load();
+  }
+
+  Future<void> _pickAvatar(UserProfile profile) async {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final hasAvatar = profile.avatarUrl != null && profile.avatarUrl!.isNotEmpty;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(isAr ? 'اختيار صورة من المعرض' : 'Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(isAr ? 'التقاط صورة بالكاميرا' : 'Take a photo'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            if (hasAvatar)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppColors.red),
+                title: Text(
+                  isAr ? 'حذف الصورة الشخصية' : 'Remove profile photo',
+                  style: const TextStyle(color: AppColors.red),
+                ),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+
+    if (choice == 'remove') {
+      setState(() => _uploadingAvatar = true);
+      final ok = await context.read<ProfileCubit>().update(
+        const ProfileUpdate(clearAvatar: true),
+      );
+      if (!mounted) return;
+      setState(() => _uploadingAvatar = false);
+      _result(
+        ok,
+        isAr ? 'تم حذف الصورة الشخصية' : 'Profile photo removed',
+      );
+      return;
+    }
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 900,
+      imageQuality: 82,
+    );
+    if (!mounted || picked == null) return;
+    final bytes = await picked.readAsBytes();
+    final lower = picked.name.toLowerCase();
+    final mime = lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
+    final dataUrl = 'data:$mime;base64,${base64Encode(bytes)}';
+
+    if (!mounted) return;
+    setState(() => _uploadingAvatar = true);
+    final ok = await context.read<ProfileCubit>().update(
+      ProfileUpdate(avatarDataUrl: dataUrl),
+    );
+    if (!mounted) return;
+    setState(() => _uploadingAvatar = false);
+    _result(
+      ok,
+      isAr ? 'تم تحديث الصورة الشخصية بنجاح' : 'Profile photo updated',
+    );
   }
 
   void _result(bool ok, String success) {
@@ -98,19 +182,77 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF6EEEB),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Center(
-                        child: AppIcon(
-                          AppIcons.userFilled,
-                          color: AppColors.red,
-                          size: 23,
-                        ),
+                    GestureDetector(
+                      onTap: _uploadingAvatar ? null : () => _pickAvatar(profile),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6EEEB),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.red.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: _uploadingAvatar
+                                ? const Center(
+                                    child: SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.red,
+                                      ),
+                                    ),
+                                  )
+                                : profile.resolvedAvatarUrl(ApiConstants.baseUrl) !=
+                                      null
+                                ? Image.network(
+                                    profile.resolvedAvatarUrl(
+                                      ApiConstants.baseUrl,
+                                    )!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Center(
+                                      child: AppIcon(
+                                        AppIcons.userFilled,
+                                        color: AppColors.red,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  )
+                                : const Center(
+                                    child: AppIcon(
+                                      AppIcons.userFilled,
+                                      color: AppColors.red,
+                                      size: 24,
+                                    ),
+                                  ),
+                          ),
+                          PositionedDirectional(
+                            bottom: -3,
+                            end: -3,
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: AppColors.red,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.8,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -321,6 +463,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   label: t.termsTitle,
                   icon: AppIcons.check,
                   onTap: () => context.push('/terms'),
+                ),
+                PreviewRow(
+                  label: lang == 'ar' ? 'اتصل بنا' : 'Contact Us',
+                  icon: AppIcons.comment,
+                  onTap: () => context.push('/contact'),
                 ),
                 PreviewRow(
                   label: t.helpTitle,

@@ -17,6 +17,7 @@ class UserProfileModel extends UserProfile {
     super.governorate,
     super.district,
     super.lastDonationAt,
+    super.avatarUrl,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> j) => UserProfileModel(
@@ -36,6 +37,7 @@ class UserProfileModel extends UserProfile {
     lastDonationAt: j['lastDonationAt'] == null
         ? null
         : DateTime.parse(j['lastDonationAt'] as String),
+    avatarUrl: j['avatarUrl'] as String?,
   );
 }
 

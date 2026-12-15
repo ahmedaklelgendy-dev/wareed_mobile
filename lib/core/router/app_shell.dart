@@ -1,4 +1,5 @@
 import 'package:damy/core/widgets/app_bottom_nav.dart';
+import 'package:damy/core/widgets/donor_news_ticker_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -25,10 +26,16 @@ class AppShell extends StatelessWidget {
       },
       child: Scaffold(
         body: SafeArea(bottom: false, child: child),
-        bottomNavigationBar: AppBottomNav(
-          selected: AppNavDestination.values[index < 0 ? 0 : index],
-          onSelected: (destination) => context.go(paths[destination.index]),
-          unreadNotifications: unread,
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const DonorNewsTickerBar(),
+            AppBottomNav(
+              selected: AppNavDestination.values[index < 0 ? 0 : index],
+              onSelected: (destination) => context.go(paths[destination.index]),
+              unreadNotifications: unread,
+            ),
+          ],
         ),
       ),
     );

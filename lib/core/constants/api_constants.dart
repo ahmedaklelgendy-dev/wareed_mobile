@@ -15,6 +15,7 @@ abstract final class ApiConstants {
 
   // Account and notifications.
   static const profile = '/profile';
+  static const profileAvatar = '/profile/avatar';
   static const changePassword = '/profile/change-password';
   static const fcmToken = '/fcm-token';
   static const donations = '/profile/donations';
@@ -44,8 +45,13 @@ abstract final class ApiConstants {
 
   // Money donation cases (admin-managed, read-only in the app).
   static const donationCases = '/donations';
+  static const recentDonationsTicker = '$donationCases/recent-ticker';
   static String donationCase(int id) => '$donationCases/$id';
   static String donationReceipt(int id) => '${donationCase(id)}/receipt';
+
+  // Contact us / support tickets.
+  static const contact = '/contact';
+  static const myContactMessages = '/contact/mine';
 
   // Public translated metadata and informational content.
   static const appVersion = '1.0.0';

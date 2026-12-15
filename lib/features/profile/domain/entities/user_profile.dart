@@ -18,12 +18,24 @@ class UserProfile extends Equatable {
     this.governorate,
     this.district,
     this.lastDonationAt,
+    this.avatarUrl,
   });
   final int id, donationsCount, unreadNotifications;
   final String name, phone, bloodType;
   final bool isAvailable, notificationsEnabled;
-  final String? governorateId, districtId;
+  final String? governorateId, districtId, avatarUrl;
   final LocalizedName? governorate, district;
+
+  String? resolvedAvatarUrl(String baseUrl) {
+    final raw = avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    final cleanBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final cleanPath = raw.startsWith('/') ? raw : '/$raw';
+    return '$cleanBase$cleanPath';
+  }
 
   /// Self-reported by the user. Nothing here verifies a donation.
   final DateTime? lastDonationAt;
@@ -45,6 +57,7 @@ class UserProfile extends Equatable {
     governorate,
     district,
     lastDonationAt,
+    avatarUrl,
   ];
 }
 
@@ -75,12 +88,14 @@ class ProfileUpdate extends Equatable {
     this.lastDonationAt,
     this.clearLastDonationAt = false,
     this.donationsCount,
+    this.avatarDataUrl,
+    this.clearAvatar = false,
   });
-  final String? name, phone, governorateId, districtId;
+  final String? name, phone, governorateId, districtId, avatarDataUrl;
   final bool? isAvailable, notificationsEnabled;
   final String? bloodType;
   final DateTime? lastDonationAt;
-  final bool clearLastDonationAt;
+  final bool clearLastDonationAt, clearAvatar;
   final int? donationsCount;
   @override
   List<Object?> get props => [
@@ -94,5 +109,7 @@ class ProfileUpdate extends Equatable {
     lastDonationAt,
     clearLastDonationAt,
     donationsCount,
+    avatarDataUrl,
+    clearAvatar,
   ];
 }

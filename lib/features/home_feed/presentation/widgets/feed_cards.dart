@@ -295,7 +295,7 @@ class UrgentRequestCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -583,8 +583,9 @@ class CompactRequestCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     width: 46,
@@ -611,8 +612,6 @@ class CompactRequestCard extends StatelessWidget {
                       children: [
                         Text(
                           request.hospitalName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -625,8 +624,6 @@ class CompactRequestCard extends StatelessWidget {
                           key: distanceKm != null
                               ? const Key('distance-label')
                               : null,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,

@@ -40,6 +40,8 @@ import '../../features/donations/data/repositories_impl/donations_repository_imp
 import '../../features/donations/domain/repositories/donations_repository.dart';
 import '../../features/donations/domain/usecases/donations_usecases.dart';
 import '../../features/donations/presentation/cubit/donations_cubit.dart';
+import '../../features/donations/presentation/cubit/donor_ticker_cubit.dart';
+import '../../features/contact/presentation/cubit/contact_cubit.dart';
 import '../utils/push_registrar.dart';
 import '../utils/push_service.dart';
 import '../utils/share_service.dart';
@@ -215,5 +217,7 @@ void configureDependencies({
     )
     ..registerLazySingleton(() => GetDonations(getIt()))
     ..registerLazySingleton(() => GetDonation(getIt()))
-    ..registerFactory(() => DonationsCubit(getIt()));
+    ..registerFactory(() => DonationsCubit(getIt()))
+    ..registerLazySingleton(() => DonorTickerCubit(getIt()))
+    ..registerFactory(() => ContactCubit(getIt()));
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 abstract final class AppColors {
   static const ink = Color(0xFF1F1D1A);
-  static const background = Color(0xFFFAF8F5);
+  static const background = Color(0xFFFFFFFF);
   static const surface = Color(0xFFFFFFFF);
   static const subtle = Color(0xFFF3EFEA);
   static const border = Color(0xFFE7E2DA);

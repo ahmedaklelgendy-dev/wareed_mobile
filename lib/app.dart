@@ -15,6 +15,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/auth/presentation/cubit/auth_state.dart';
 import 'features/blood_request/presentation/cubit/my_requests_cubit.dart';
+import 'features/donations/presentation/cubit/donor_ticker_cubit.dart';
 import 'features/home_feed/presentation/cubit/feed_cubit.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'l10n/app_localizations.dart';
@@ -128,6 +129,7 @@ class _DamyAppState extends State<DamyApp> {
       BlocProvider<ProfileCubit>.value(value: getIt<ProfileCubit>()),
       BlocProvider<FeedCubit>.value(value: getIt<FeedCubit>()),
       BlocProvider<MyRequestsCubit>.value(value: getIt<MyRequestsCubit>()),
+      BlocProvider<DonorTickerCubit>.value(value: getIt<DonorTickerCubit>()),
     ],
     child: BlocListener<AuthCubit, AuthState>(
       listenWhen: (a, b) =>
@@ -137,6 +139,7 @@ class _DamyAppState extends State<DamyApp> {
         getIt<ProfileCubit>().reset();
         getIt<FeedCubit>().reset();
         getIt<MyRequestsCubit>().reset();
+        getIt<DonorTickerCubit>().reset();
         PaintingBinding.instance.imageCache.clear();
         PaintingBinding.instance.imageCache.clearLiveImages();
       },

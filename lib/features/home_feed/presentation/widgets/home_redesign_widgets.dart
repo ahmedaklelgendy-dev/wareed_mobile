@@ -15,7 +15,7 @@ import '../../../hospitals/presentation/cubit/hospital_list_cubit.dart';
 
 const homeCrimson = Color(0xFFC40F2B);
 const homeDark = Color(0xFF141111);
-const homeSoftBg = Color(0xFFF4F2F0);
+const homeSoftBg = Color(0xFFFFFFFF);
 const homeBlushBg = Color(0xFFFCECEF);
 
 /// Top greeting + tappable location row + circular notification bell.

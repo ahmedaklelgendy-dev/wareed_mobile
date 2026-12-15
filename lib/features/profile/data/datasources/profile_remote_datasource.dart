@@ -12,27 +12,41 @@ class ProfileRemoteDataSource {
   Future<UserProfileModel> get() async =>
       UserProfileModel.fromJson(await api.get(ApiConstants.profile));
 
-  Future<UserProfileModel> update(ProfileUpdate u) async =>
-      UserProfileModel.fromJson(
-        await api.patch(
-          ApiConstants.profile,
-          body: {
-            if (u.name != null) 'name': u.name,
-            if (u.phone != null) 'phone': u.phone,
-            if (u.bloodType != null) 'bloodType': u.bloodType,
-            if (u.clearLastDonationAt || u.lastDonationAt != null)
-              'lastDonationAt': u.clearLastDonationAt
-                  ? null
-                  : u.lastDonationAt!.toUtc().toIso8601String(),
-            if (u.donationsCount != null) 'donationsCount': u.donationsCount,
-            if (u.isAvailable != null) 'isAvailable': u.isAvailable,
-            if (u.governorateId != null) 'governorateId': u.governorateId,
-            if (u.districtId != null) 'districtId': u.districtId,
-            if (u.notificationsEnabled != null)
-              'notificationsEnabled': u.notificationsEnabled,
-          },
+  Future<UserProfileModel> update(ProfileUpdate u) async {
+    if (u.avatarDataUrl != null) {
+      return UserProfileModel.fromJson(
+        await api.post(
+          ApiConstants.profileAvatar,
+          body: {'dataUrl': u.avatarDataUrl},
         ),
       );
+    }
+    if (u.clearAvatar) {
+      return UserProfileModel.fromJson(
+        await api.delete(ApiConstants.profileAvatar),
+      );
+    }
+    return UserProfileModel.fromJson(
+      await api.patch(
+        ApiConstants.profile,
+        body: {
+          if (u.name != null) 'name': u.name,
+          if (u.phone != null) 'phone': u.phone,
+          if (u.bloodType != null) 'bloodType': u.bloodType,
+          if (u.clearLastDonationAt || u.lastDonationAt != null)
+            'lastDonationAt': u.clearLastDonationAt
+                ? null
+                : u.lastDonationAt!.toUtc().toIso8601String(),
+          if (u.donationsCount != null) 'donationsCount': u.donationsCount,
+          if (u.isAvailable != null) 'isAvailable': u.isAvailable,
+          if (u.governorateId != null) 'governorateId': u.governorateId,
+          if (u.districtId != null) 'districtId': u.districtId,
+          if (u.notificationsEnabled != null)
+            'notificationsEnabled': u.notificationsEnabled,
+        },
+      ),
+    );
+  }
 
   Future<List<DonationRecord>> donations() async {
     // Pages through the list; also accepts the legacy bare array.
