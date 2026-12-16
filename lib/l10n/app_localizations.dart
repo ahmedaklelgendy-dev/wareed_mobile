@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In ar, this message translates to:
-  /// **'وريد'**
+  /// **'وريدي'**
   String get appName;
 
   /// No description provided for @home.
@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @authBrand.
   ///
   /// In ar, this message translates to:
-  /// **'وريد'**
+  /// **'وريدي'**
   String get authBrand;
 
   /// No description provided for @authTagline.
@@ -635,7 +635,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsUseBody.
   ///
   /// In ar, this message translates to:
-  /// **'وريد بيساعد الناس تتواصل حول احتياجات التبرع بالدم. التطبيق مش بيتحقق من الطلبات ولا المتبرعين ولا التبرعات.'**
+  /// **'وريدي بيساعد الناس تتواصل حول احتياجات التبرع بالدم. التطبيق مش بيتحقق من الطلبات ولا المتبرعين ولا التبرعات.'**
   String get termsUseBody;
 
   /// No description provided for @termsAccuracyTitle.
@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In ar, this message translates to:
-  /// **'وريد بيجمع طلبات الدم والمتبرعين في مكان واحد. التصميم عربي أولًا مع دعم الإنجليزية. التطبيق مش بيتحقق من التبرعات ولا بيدّي نصيحة طبية.'**
+  /// **'وريدي بيجمع طلبات الدم والمتبرعين في مكان واحد. التصميم عربي أولًا مع دعم الإنجليزية. التطبيق مش بيتحقق من التبرعات ولا بيدّي نصيحة طبية.'**
   String get aboutBody;
 
   /// No description provided for @helpRequestTitle.
@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareTextBody.
   ///
   /// In ar, this message translates to:
-  /// **'مطلوب دم: {bags, plural, =1{كيس واحد} =2{كيسان} few{{bags} أكياس} other{{bags} كيس}} فصيلة {type} في {hospital}، {place}. افتح تطبيق وريد للمساعدة.'**
+  /// **'مطلوب دم: {bags, plural, =1{كيس واحد} =2{كيسان} few{{bags} أكياس} other{{bags} كيس}} فصيلة {type} في {hospital}، {place}. افتح تطبيق وريدي للمساعدة.'**
   String shareTextBody(int bags, String type, String hospital, String place);
 
   /// No description provided for @deadlinePassed.

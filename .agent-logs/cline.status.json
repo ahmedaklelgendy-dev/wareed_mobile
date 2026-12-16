@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "cline",
-    "task":  "In the Flutter project d:\\js\\damy, the user wants tapping any notification in the Notifications screen (and push notifications in app.dart) to navigate to the proper screen based on the notification \u0027type\u0027, even when \u0027postId\u0027 is null! Here is a real GET /notifications response from the user: items include {type: \u0027contact_reply\u0027, postId: null, title: \u0027رد على رسالتك\u0027} and {type: \u0027new_donation\u0027, postId: null, title: \u0027حالة تبرع جديدة: ...\u0027, body: \u0027... افتح تبويب تبرعات لمعرفة التفاصيل\u0027}. Step 1: Inspect lib/features/notifications/ (especially notifications_page.dart and notification model/entity), lib/core/router/app_router.dart (to see ALL exact route paths and query params), and lib/app.dart (_queueNotification around lines 80-97). Also grep the codebase for all notification type strings (contact_reply, new_donation, new_request, pledge, pledge_update, request_status, etc.). Step 2: Implement clean, complete type-based navigation in notifications_page.dart (and keep _queueNotification in lib/app.dart consistent): e.g. \u0027contact_reply\u0027 -\u003e contact/support screen route; \u0027new_donation\u0027 -\u003e \u0027/donations/\u0027 if postId != null \u0026\u0026 postId \u003e 0 else the donations screen/tab route (check app_router.dart); \u0027new_request\u0027/\u0027pledge\u0027/\u0027pledge_update\u0027/\u0027request_status\u0027 -\u003e \u0027/request-details/\u0027 if postId != null \u0026\u0026 postId \u003e 0 else appropriate fallback route (\u0027/requests\u0027 or \u0027/\u0027); plus any other types found in the codebase. Ensure tapping marks as read and works even when postId is null. Step 3: Run \u0027flutter analyze\u0027 on all modified files (and run any existing notification tests if present) to confirm zero errors. Report: (1) Full type -\u003e screen/route mapping, (2) Exact files \u0026 lines changed, (3) Verification result.",
-    "status":  "Done",
+    "task":  "Read-only inspection (do NOT edit any files): Inspect this mobile project\u0027s backend integration (API client, base URL config, auth headers/tokens, WebSockets/Socket.io, push notifications/FCM, file/image uploads, realtime or SSE). Output a concise structured summary of everything the mobile app requires from the backend server.",
+    "status":  "Running",
     "errorType":  null,
-    "exitCode":  0,
-    "started":  "2026-12-15T13:50:39.9340880+02:00",
-    "duration":  "389s"
+    "exitCode":  null,
+    "started":  "2026-12-16T14:45:09.8641459+02:00",
+    "duration":  "0s"
 }

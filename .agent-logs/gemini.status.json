@@ -1,9 +1,9 @@
 ﻿{
     "agent":  "gemini",
-    "task":  "In the Flutter project d:\\js\\damy, the user says: \u0027I want the screen background to be white; why does it look not white?\u0027 Step 1: Inspect the app theme (e.g. lib/app.dart, lib/core/theme/*, AppColors, scaffoldBackgroundColor), AppShell (lib/core/router/app_shell.dart), and HomeFeedPage (lib/features/home_feed/presentation/pages/home_feed_page.dart) to find the exact reason and hex color making the screen background off-white/gray/tinted. Step 2: Update the screen background color to pure white (Colors.white / Color(0xFFFFFFFF)) cleanly (in the theme/scaffold/home screen where it\u0027s set, without breaking white cards\u0027 borders/contrast—keep card borders/shadows intact). Step 3: Run \u0027flutter analyze\u0027 on modified files to ensure zero errors. Report: (1) Why it wasn\u0027t white (exact file, line, variable name, hex value), (2) Exact files \u0026 lines changed, (3) Verification output.",
+    "task":  "Read-only inspection (do NOT edit any files): Inspect this mobile project\u0027s backend integration (API client, base URL config, auth headers/tokens, WebSockets/Socket.io, push notifications/FCM, file/image uploads, realtime or SSE). Output a concise structured summary of everything the mobile app requires from the backend server.",
     "status":  "Quota Failover",
     "errorType":  "quota",
     "exitCode":  1,
-    "started":  "2026-12-15T12:35:19.5778524+02:00",
-    "duration":  "41s"
+    "started":  "2026-12-16T14:43:57.1620773+02:00",
+    "duration":  "63s"
 }

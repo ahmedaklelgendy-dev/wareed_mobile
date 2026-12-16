@@ -1,0 +1,9 @@
+﻿{
+    "agent":  "fast-deepseek",
+    "task":  "Read-only inspection (do NOT edit any files): Inspect this mobile project\u0027s backend integration (API client, base URL config, auth headers/tokens, WebSockets/Socket.io, push notifications/FCM, file/image uploads, realtime or SSE). Output a concise structured summary of everything the mobile app requires from the backend server.",
+    "status":  "Failed",
+    "errorType":  null,
+    "exitCode":  1,
+    "started":  "2026-12-16T14:40:15.7589765+02:00",
+    "duration":  "1s"
+}

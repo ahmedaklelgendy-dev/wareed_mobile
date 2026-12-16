@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Wareed';
+  String get appName => 'Wareedy';
 
   @override
   String get home => 'Home';
@@ -28,7 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
-  String get authBrand => 'Wareed';
+  String get authBrand => 'Wareedy';
 
   @override
   String get authTagline => 'Every drop counts';
@@ -286,7 +286,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsUseBody =>
-      'Wareed helps people connect around blood donation needs. The app doesn\'t verify requests, donors or donations.';
+      'Wareedy helps people connect around blood donation needs. The app doesn\'t verify requests, donors or donations.';
 
   @override
   String get termsAccuracyTitle => 'Content and responsible use';
@@ -304,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Wareed brings blood requests and donors into one place. It is Arabic-first with English support. It does not verify donations or give medical advice.';
+      'Wareedy brings blood requests and donors into one place. It is Arabic-first with English support. It does not verify donations or give medical advice.';
 
   @override
   String get helpRequestTitle => 'How do I create a request?';
@@ -592,7 +592,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$bags bags',
       one: '1 bag',
     );
-    return 'Blood needed: $_temp0 of $type at $hospital, $place. Open the Wareed app to help.';
+    return 'Blood needed: $_temp0 of $type at $hospital, $place. Open the Wareedy app to help.';
   }
 
   @override
