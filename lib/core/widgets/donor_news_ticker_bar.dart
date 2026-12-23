@@ -222,15 +222,24 @@ class _TickerCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: style.accent.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(style.icon, size: 16, color: style.accent),
-            ),
+            item.kind == TickerItemKind.bloodDonation
+                ? ClipOval(
+                    child: Image.asset(
+                      'assets/branding/app_icon.png',
+                      width: 30,
+                      height: 30,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: style.accent.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(style.icon, size: 16, color: style.accent),
+                  ),
             const SizedBox(width: 8),
             Flexible(
               child: Column(

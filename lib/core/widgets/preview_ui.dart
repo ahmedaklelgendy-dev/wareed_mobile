@@ -87,13 +87,23 @@ class PreviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: Container(
-      width: 34,
-      height: 34,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(10)),
-      child: AppIcon(icon, color: AppColors.ink, size: 18),
-    ),
+    leading: (icon == AppIcons.bloodDropFilled || icon == AppIcons.bloodDropOutline)
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.asset(
+              'assets/branding/app_icon.png',
+              width: 34,
+              height: 34,
+              fit: BoxFit.cover,
+            ),
+          )
+        : Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.subtle, borderRadius: BorderRadius.circular(10)),
+            child: AppIcon(icon, color: AppColors.ink, size: 18),
+          ),
     title: Text(
       label,
       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),

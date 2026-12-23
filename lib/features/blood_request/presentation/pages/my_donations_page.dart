@@ -287,10 +287,14 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
                     padding: const EdgeInsets.symmetric(vertical: 40),
                     child: Column(
                       children: [
-                        const AppIcon(
-                          AppIcons.bloodDropOutline,
-                          size: 36,
-                          color: AppColors.muted,
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Image.asset(
+                            'assets/branding/app_icon.png',
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(

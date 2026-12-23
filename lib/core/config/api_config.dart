@@ -1,8 +1,7 @@
-// Backend base URL. Override per build:
-// `flutter run --dart-define=API_BASE_URL=https://api.example.com`
-//
-// The default targets a USB-connected Android phone using adb reverse.
-// For the Android emulator, override API_BASE_URL with http://10.0.2.2:3000.
+// Backend base URL. Defaults to production (https://waridy.codex-sw.com,
+// no `/api` prefix). Override per build for local work:
+// `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3000`
+// For the Android emulator against a local backend, use http://10.0.2.2:3000.
 import '../constants/api_constants.dart';
 
 // Compatibility alias; the address is defined with the other API constants.

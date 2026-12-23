@@ -1,10 +1,27 @@
+import 'package:flutter/foundation.dart';
+
 /// Backend address and endpoint paths. Query parameters stay with each request.
 abstract final class ApiConstants {
-  /// Override using --dart-define=API_BASE_URL=https://api.example.com.
+  /// Production backend (no `/api` prefix; endpoints are `/auth/...`, etc.).
+  /// Override at build time for local work, e.g.:
+  /// --dart-define=API_BASE_URL=http://127.0.0.1:3000
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:3000',
+    defaultValue: 'https://waridy.codex-sw.com',
   );
+
+  /// Fail closed in release: never ship an app that talks plain HTTP (or
+  /// to the localhost placeholder) because API_BASE_URL was forgotten.
+  static void assertReleaseSafe() {
+    if (!kReleaseMode) return;
+    final uri = Uri.tryParse(baseUrl);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw StateError(
+        'API_BASE_URL must be an https:// URL in release builds. '
+        'Build with --dart-define=API_BASE_URL=https://your-api-host',
+      );
+    }
+  }
 
   // Authentication.
   static const register = '/auth/register';

@@ -190,36 +190,46 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 40,
-                                        height: 40,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: n.read
-                                              ? const Color(0xFFF5F5F5)
-                                              : AppColors.red.withValues(
-                                                  alpha: 0.08,
-                                                ),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        child: AppIcon(
-                                          n.type == 'new_request' ||
-                                                  n.type == 'new_donation'
-                                              ? AppIcons.bloodDropFilled
-                                              : n.type == 'pledge'
-                                              ? AppIcons.userOutline
-                                              : n.type == 'pledge_update' ||
-                                                    n.type == 'request_status'
-                                              ? AppIcons.check
-                                              : AppIcons.bell,
-                                          size: 21,
-                                          color: n.read
-                                              ? AppColors.muted
-                                              : AppColors.red,
-                                        ),
-                                      ),
+                                      n.type == 'new_request' ||
+                                              n.type == 'new_donation'
+                                          ? ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              child: Image.asset(
+                                                'assets/branding/app_icon.png',
+                                                width: 40,
+                                                height: 40,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            )
+                                          : Container(
+                                              width: 40,
+                                              height: 40,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: n.read
+                                                    ? const Color(0xFFF5F5F5)
+                                                    : AppColors.red.withValues(
+                                                        alpha: 0.08,
+                                                      ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: AppIcon(
+                                                n.type == 'pledge'
+                                                    ? AppIcons.userOutline
+                                                    : n.type ==
+                                                              'pledge_update' ||
+                                                          n.type ==
+                                                              'request_status'
+                                                    ? AppIcons.check
+                                                    : AppIcons.bell,
+                                                size: 21,
+                                                color: n.read
+                                                    ? AppColors.muted
+                                                    : AppColors.red,
+                                              ),
+                                            ),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(

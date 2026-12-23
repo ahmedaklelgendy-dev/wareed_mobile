@@ -215,18 +215,20 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
     final selected = _filters.indexOf(feed.query.filter);
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
               child: Container(
@@ -362,6 +364,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
               },
             ),
           ],
+        ),
         ),
       ),
     );

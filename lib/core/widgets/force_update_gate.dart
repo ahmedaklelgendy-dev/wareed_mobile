@@ -67,9 +67,14 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
   Future<void> _openStore() async {
     if (_storeUrl.isEmpty) return;
     final uri = Uri.tryParse(_storeUrl);
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    // Only ever open official store pages over HTTPS, even though the URL
+    // comes from our own backend: a compromised/misconfigured config must
+    // not be able to send users to an arbitrary site or app scheme.
+    const storeHosts = {'play.google.com', 'apps.apple.com', 'itunes.apple.com'};
+    if (uri == null || uri.scheme != 'https' || !storeHosts.contains(uri.host)) {
+      return;
     }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override

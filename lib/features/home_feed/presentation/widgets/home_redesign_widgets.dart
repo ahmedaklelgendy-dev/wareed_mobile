@@ -343,10 +343,14 @@ class HomeQuickActionsRow extends StatelessWidget {
           label: lang == 'ar' ? 'اطلب دم' : 'Request',
           primary: true,
           onTap: onRequestBlood,
-          icon: const AppIcon(
-            AppIcons.bloodDropFilled,
-            color: Colors.white,
-            size: 24,
+          icon: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(
+              'assets/branding/app_icon.png',
+              width: 56,
+              height: 56,
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         _ActionTile(

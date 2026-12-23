@@ -74,22 +74,13 @@ class _SplashPageState extends State<SplashPage>
                             begin: .85,
                             end: 1,
                           ).animate(_appear),
-                          child: Container(
-                            width: 156,
-                            height: 156,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.red.withValues(alpha: .035),
-                            ),
-                            alignment: Alignment.center,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(28),
-                              child: Image.asset(
-                                'assets/branding/app_icon.png',
-                                width: 108,
-                                height: 108,
-                                fit: BoxFit.cover,
-                              ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(36),
+                            child: Image.asset(
+                              'assets/branding/app_icon.png',
+                              width: 148,
+                              height: 148,
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
