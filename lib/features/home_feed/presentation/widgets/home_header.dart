@@ -26,18 +26,13 @@ class HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.red.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const AppIcon(
-              AppIcons.bloodDropFilled,
-              color: AppColors.red,
-              size: 25,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/branding/app_icon.png',
+              width: 38,
+              height: 38,
+              fit: BoxFit.cover,
             ),
           ),
           const SizedBox(width: 10),

@@ -553,10 +553,14 @@ class _AuthScreenState extends State<AuthScreen> {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const SizedBox(
-          width: 38,
-          height: 52,
-          child: CustomPaint(painter: _BloodDropPainter()),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.asset(
+            'assets/branding/app_icon.png',
+            width: 62,
+            height: 62,
+            fit: BoxFit.cover,
+          ),
         ),
         const SizedBox(height: 16),
         Text(
@@ -575,42 +579,4 @@ class _AuthScreenState extends State<AuthScreen> {
       ],
     ),
   );
-}
-
-class _BloodDropPainter extends CustomPainter {
-  const _BloodDropPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(size.width / 2, 0)
-      ..cubicTo(
-        size.width * .29,
-        size.height * .20,
-        0,
-        size.height * .48,
-        0,
-        size.height * .65,
-      )
-      ..cubicTo(
-        0,
-        size.height * 1.12,
-        size.width,
-        size.height * 1.12,
-        size.width,
-        size.height * .65,
-      )
-      ..cubicTo(
-        size.width,
-        size.height * .48,
-        size.width * .71,
-        size.height * .20,
-        size.width / 2,
-        0,
-      )
-      ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.redOnDark);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

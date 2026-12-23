@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 
 class SplashPage extends StatefulWidget {
@@ -84,18 +82,13 @@ class _SplashPageState extends State<SplashPage>
                               color: AppColors.red.withValues(alpha: .035),
                             ),
                             alignment: Alignment.center,
-                            child: Container(
-                              width: 116,
-                              height: 116,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.red.withValues(alpha: .045),
-                              ),
-                              alignment: Alignment.center,
-                              child: const AppIcon(
-                                AppIcons.bloodDropFilled,
-                                color: AppColors.red,
-                                size: 65,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: Image.asset(
+                                'assets/branding/app_icon.png',
+                                width: 108,
+                                height: 108,
+                                fit: BoxFit.cover,
                               ),
                             ),
                           ),

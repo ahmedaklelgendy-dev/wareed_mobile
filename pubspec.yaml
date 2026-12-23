@@ -72,6 +72,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/branding/
     - assets/icons/
     - assets/svg/
     - assets/data/egypt/
