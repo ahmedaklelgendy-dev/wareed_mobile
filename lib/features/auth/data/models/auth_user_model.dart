@@ -6,11 +6,13 @@ class AuthUserModel extends AuthUser {
     required super.name,
     required super.phone,
     required super.bloodType,
+    super.isGuest,
   });
   factory AuthUserModel.fromJson(Map<String, dynamic> json) => AuthUserModel(
     id: json['id'] as int,
-    name: json['name'] as String,
-    phone: json['phone'] as String,
-    bloodType: json['bloodType'] as String,
+    name: json['name'] as String? ?? '',
+    phone: json['phone'] as String? ?? '',
+    bloodType: json['bloodType'] as String? ?? '',
+    isGuest: json['isGuest'] as bool? ?? false,
   );
 }

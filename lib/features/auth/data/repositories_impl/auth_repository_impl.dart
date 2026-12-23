@@ -22,6 +22,9 @@ class AuthRepositoryImpl implements AuthRepository {
       safeCall(() => remote.login(phone, password));
 
   @override
+  Future<Either<Failure, AuthUser>> guest() => safeCall(remote.guest);
+
+  @override
   Future<Either<Failure, AuthUser?>> restore() => safeCall(remote.restore);
 
   @override

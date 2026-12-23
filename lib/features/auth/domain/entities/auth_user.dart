@@ -6,11 +6,15 @@ class AuthUser extends Equatable {
     required this.name,
     required this.phone,
     required this.bloodType,
+    this.isGuest = false,
   });
   final int id;
   final String name, phone, bloodType;
+
+  /// Anonymous guest session (POST /auth/guest): read-only on the backend.
+  final bool isGuest;
   @override
-  List<Object?> get props => [id, name, phone, bloodType];
+  List<Object?> get props => [id, name, phone, bloodType, isGuest];
 }
 
 class RegisterData extends Equatable {

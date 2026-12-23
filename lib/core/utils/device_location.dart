@@ -65,6 +65,12 @@ class GeolocatorDeviceLocation implements DeviceLocation {
     }
   }
 
+  /// Opens the system location settings (GPS on/off).
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
+
+  /// Opens this app's system settings (permission toggles).
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
   Future<DeviceLocationResult> _readPosition() async {
     try {
       final p = await Geolocator.getCurrentPosition(

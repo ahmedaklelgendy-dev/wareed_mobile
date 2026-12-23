@@ -28,6 +28,7 @@ import '../../features/auth/presentation/pages/complete_profile_page.dart';
 import '../../features/hospitals/presentation/cubit/hospital_list_cubit.dart';
 import '../../features/hospitals/presentation/pages/hospitals_page.dart';
 import '../../features/home_feed/presentation/pages/home_tabs_page.dart';
+import '../../features/home_feed/presentation/pages/all_requests_page.dart';
 import '../../features/donations/domain/usecases/donations_usecases.dart';
 import '../../features/donations/presentation/cubit/donation_details_cubit.dart';
 import '../../features/donations/presentation/cubit/donations_cubit.dart';
@@ -154,6 +155,10 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
           builder: (context, state) => const ProfilePage(),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/all-requests',
+      builder: (context, state) => const AllRequestsPage(),
     ),
     GoRoute(
       path: '/blood-request',

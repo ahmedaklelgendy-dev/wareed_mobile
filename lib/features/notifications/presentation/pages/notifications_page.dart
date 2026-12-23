@@ -85,9 +85,15 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                   ],
                 )
               : s.items.isEmpty
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              ? RefreshIndicator(
+                  onRefresh: () => context.read<NotificationsCubit>().load(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 180),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -102,13 +108,16 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      t.notificationsEmpty,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.muted,
+                          t.notificationsEmpty,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 )
               : RefreshIndicator(
                   onRefresh: () => context.read<NotificationsCubit>().load(),

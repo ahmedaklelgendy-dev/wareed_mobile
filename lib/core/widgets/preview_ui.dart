@@ -41,15 +41,17 @@ class PreviewPage extends StatelessWidget {
     required this.title,
     this.subtitle = '',
     required this.children,
+    this.onRefresh,
   });
   final String title, subtitle;
   final List<Widget> children;
+
+  /// When set, the page supports pull-to-refresh.
+  final Future<void> Function()? onRefresh;
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 512),
-      child: ListView(
+  Widget build(BuildContext context) {
+    final list = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           Text(
@@ -66,9 +68,17 @@ class PreviewPage extends StatelessWidget {
           const SizedBox(height: 14),
           ...children,
         ],
+      );
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 512),
+        child: onRefresh == null
+            ? list
+            : RefreshIndicator(onRefresh: onRefresh!, child: list),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PreviewRow extends StatelessWidget {

@@ -1124,6 +1124,48 @@ abstract class AppLocalizations {
   /// **'إلغاء تعهّدي'**
   String get cancelPledge;
 
+  /// No description provided for @pledgeDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التعهد، صاحب الطلب وصله إشعار'**
+  String get pledgeDone;
+
+  /// No description provided for @donatedThanks.
+  ///
+  /// In ar, this message translates to:
+  /// **'جزاك الله خيرًا، تم تسجيل تبرعك'**
+  String get donatedThanks;
+
+  /// No description provided for @pledgeCancelledMsg.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إلغاء تعهدك'**
+  String get pledgeCancelledMsg;
+
+  /// No description provided for @confirmDonatedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكيد تبرعت؟'**
+  String get confirmDonatedTitle;
+
+  /// No description provided for @confirmDonatedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيتسجل إنك تبرعت وهيتزود كيس على الطلب، وإتاحتك للتبرع هتتقفل لحد ما تفعّلها من الملف الشخصي.'**
+  String get confirmDonatedBody;
+
+  /// No description provided for @confirmCancelPledgeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلغي تعهدك؟'**
+  String get confirmCancelPledgeTitle;
+
+  /// No description provided for @confirmCancelPledgeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صاحب الطلب هيوصله إنك لغيت التعهد.'**
+  String get confirmCancelPledgeBody;
+
   /// No description provided for @shareTextBody.
   ///
   /// In ar, this message translates to:
@@ -1699,6 +1741,48 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الموقع متقفل للتطبيق. اختار منطقتك بدلها أو اسمح بيه من إعدادات الموبايل.'**
   String get locationDeniedForever;
+
+  /// No description provided for @locationBlockedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل الموقع'**
+  String get locationBlockedTitle;
+
+  /// No description provided for @locationBlockedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن الموقع متقفل للتطبيق. افتح الإعدادات واسمح بالموقع عشان تشوف الطلبات القريبة منك على الخريطة.'**
+  String get locationBlockedBody;
+
+  /// No description provided for @openSettingsAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الإعدادات'**
+  String get openSettingsAction;
+
+  /// No description provided for @cancelAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get cancelAction;
+
+  /// No description provided for @locationServiceOffBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع مقفول على الموبايل. فعّله من الإعدادات عشان تشوف الطلبات القريبة منك على الخريطة.'**
+  String get locationServiceOffBody;
+
+  /// No description provided for @locationDeniedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'محتاجين إذن الموقع عشان نوريك الطلبات القريبة منك على الخريطة.'**
+  String get locationDeniedBody;
+
+  /// No description provided for @allowLocationAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بالموقع'**
+  String get allowLocationAction;
 
   /// No description provided for @locationServiceOff.
   ///

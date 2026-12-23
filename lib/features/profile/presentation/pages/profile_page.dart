@@ -176,6 +176,7 @@ class _ProfilePageState extends State<ProfilePage> {
       child: PreviewPage(
         title: t.myAccountTab,
         subtitle: t.accountSubtitle,
+        onRefresh: () => context.read<ProfileCubit>().load(),
         children: [
           PreviewCard(
             child: Column(

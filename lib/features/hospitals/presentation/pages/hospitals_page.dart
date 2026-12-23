@@ -220,14 +220,29 @@ class _HospitalsPageState extends State<HospitalsPage> {
         return;
       }
       current = pledged;
+      if (mounted) _snack(AppLocalizations.of(context)!.pledgeDone);
     }
     if (!mounted) return;
     final action = await showPledgeSheet(context, current);
+    if (!mounted || action == null) return;
+    final t = AppLocalizations.of(context)!;
     if (action == PledgeAction.donated) {
-      await feed.reportDonated(current.id);
-      if (mounted) context.read<ProfileCubit>().load();
+      final done = await feed.reportDonated(current.id);
+      if (!mounted) return;
+      if (done != null) {
+        _snack(t.donatedThanks);
+        context.read<ProfileCubit>().load();
+      } else if (feed.state.actionFailure != null) {
+        _snack(failureMessage(t, feed.state.actionFailure!));
+      }
     } else if (action == PledgeAction.cancel) {
-      await feed.cancelPledge(current.id);
+      final done = await feed.cancelPledge(current.id);
+      if (!mounted) return;
+      if (done != null) {
+        _snack(t.pledgeCancelledMsg);
+      } else if (feed.state.actionFailure != null) {
+        _snack(failureMessage(t, feed.state.actionFailure!));
+      }
     }
   }
 

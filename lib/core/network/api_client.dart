@@ -150,6 +150,7 @@ class ApiClient {
 
   bool _isAuthEndpoint(String path) =>
       path == '/auth/login' ||
+      path == '/auth/guest' ||
       path == '/auth/register' ||
       path == '/auth/refresh' ||
       path == '/profile/change-password';

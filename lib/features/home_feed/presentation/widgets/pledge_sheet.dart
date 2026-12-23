@@ -48,6 +48,38 @@ class _PledgeSheet extends StatelessWidget {
   const _PledgeSheet({required this.request});
   final BloodRequest request;
 
+  Future<void> _confirm(BuildContext context, PledgeAction action) async {
+    final t = AppLocalizations.of(context)!;
+    final donated = action == PledgeAction.donated;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          donated ? t.confirmDonatedTitle : t.confirmCancelPledgeTitle,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          donated ? t.confirmDonatedBody : t.confirmCancelPledgeBody,
+          style: const TextStyle(fontSize: 13, height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(t.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(donated ? t.iDonated : t.cancelPledge),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) Navigator.pop(context, action);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -213,14 +245,14 @@ class _PledgeSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context, PledgeAction.donated),
+                  onPressed: () => _confirm(context, PledgeAction.donated),
                   child: Text(t.iDonated),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context, PledgeAction.cancel),
+                  onPressed: () => _confirm(context, PledgeAction.cancel),
                   child: Text(t.cancelPledge),
                 ),
               ),

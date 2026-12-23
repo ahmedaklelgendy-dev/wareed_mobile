@@ -43,6 +43,10 @@ class AuthRemoteDataSource {
     ),
   );
 
+  /// Anonymous guest session; same token/user shape as login.
+  Future<AuthUserModel> guest() async =>
+      _session(await api.post(ApiConstants.guest));
+
   /// `null` when there is no token. A rejected token is cleared.
   Future<AuthUserModel?> restore() async {
     if (await tokens.read() == null && await tokens.readRefresh() == null) {

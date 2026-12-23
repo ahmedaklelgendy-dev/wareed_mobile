@@ -325,13 +325,13 @@ class HomeQuickActionsRow extends StatelessWidget {
     required this.onRequestBlood,
     required this.onDonate,
     required this.onHospitals,
-    required this.onMyRequests,
+    required this.onPosts,
   });
 
   final VoidCallback onRequestBlood;
   final VoidCallback onDonate;
   final VoidCallback onHospitals;
-  final VoidCallback onMyRequests;
+  final VoidCallback onPosts;
 
   @override
   Widget build(BuildContext context) {
@@ -359,19 +359,19 @@ class HomeQuickActionsRow extends StatelessWidget {
           icon: const AppIcon(AppIcons.heart, color: homeDark, size: 23),
         ),
         _ActionTile(
-          label: lang == 'ar' ? 'المستشفيات' : 'Hospitals',
-          onTap: onHospitals,
+          label: lang == 'ar' ? 'بوست' : 'Posts',
+          onTap: onPosts,
           icon: const Icon(
-            Icons.local_hospital_outlined,
+            Icons.article_outlined,
             color: homeDark,
             size: 24,
           ),
         ),
         _ActionTile(
-          label: lang == 'ar' ? 'طلباتي' : 'Requests',
-          onTap: onMyRequests,
+          label: lang == 'ar' ? 'المستشفيات' : 'Hospitals',
+          onTap: onHospitals,
           icon: const Icon(
-            Icons.format_list_bulleted_rounded,
+            Icons.local_hospital_outlined,
             color: homeDark,
             size: 24,
           ),

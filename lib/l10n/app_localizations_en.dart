@@ -585,6 +585,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelPledge => 'Cancel my pledge';
 
   @override
+  String get pledgeDone => 'Pledge saved, the requester was notified';
+
+  @override
+  String get donatedThanks => 'Thank you, your donation was recorded';
+
+  @override
+  String get pledgeCancelledMsg => 'Your pledge was cancelled';
+
+  @override
+  String get confirmDonatedTitle => 'Did you donate?';
+
+  @override
+  String get confirmDonatedBody =>
+      'Your donation will be recorded, one bag added to the request, and your availability paused until you turn it back on in your profile.';
+
+  @override
+  String get confirmCancelPledgeTitle => 'Cancel your pledge?';
+
+  @override
+  String get confirmCancelPledgeBody =>
+      'The requester will be notified that you cancelled.';
+
+  @override
   String shareTextBody(int bags, String type, String hospital, String place) {
     String _temp0 = intl.Intl.pluralLogic(
       bags,
@@ -942,6 +965,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationDeniedForever =>
       'Location is blocked for this app. Pick your area instead, or allow it in phone settings.';
+
+  @override
+  String get locationBlockedTitle => 'Turn on location';
+
+  @override
+  String get locationBlockedBody =>
+      'Location permission is blocked for this app. Open settings and allow location to see nearby requests on the map.';
+
+  @override
+  String get openSettingsAction => 'Open settings';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get locationServiceOffBody =>
+      'Location is turned off on this phone. Turn it on in settings to see nearby requests on the map.';
+
+  @override
+  String get locationDeniedBody =>
+      'We need location permission to show nearby requests on the map.';
+
+  @override
+  String get allowLocationAction => 'Allow location';
 
   @override
   String get locationServiceOff =>

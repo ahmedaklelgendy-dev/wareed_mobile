@@ -45,10 +45,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool get _login => widget.mode == AuthMode.login;
   bool get _register => widget.mode == AuthMode.register;
 
-  void _unavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.authUnavailable)),
-    );
+  void _guest() {
+    setState(() => _localError = null);
+    context.read<AuthCubit>().guest();
   }
 
   String? _required(String? v, AppLocalizations t) =>
@@ -416,7 +415,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               const SizedBox(height: 10),
                               _button(
                                 t.continueGuest,
-                                _unavailable,
+                                loading ? null : _guest,
                                 outlined: true,
                               ),
                             ],

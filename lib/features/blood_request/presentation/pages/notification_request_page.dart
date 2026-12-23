@@ -82,6 +82,18 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
         ),
       );
     }
+    if (updated != null) {
+      final t = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            action == PledgeAction.donated
+                ? t.donatedThanks
+                : t.pledgeCancelledMsg,
+          ),
+        ),
+      );
+    }
     if (action == PledgeAction.donated && updated != null) {
       context.read<ProfileCubit>().load();
     }
@@ -134,10 +146,17 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
                 child: RequestDetails(request: request),
               );
             }
-            return FadeSlideIn(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+            return RefreshIndicator(
+              onRefresh: () async {
+                final refreshed = _load();
+                setState(() => _request = refreshed);
+                await refreshed;
+              },
+              child: FadeSlideIn(
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
                   PreviewCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,8 +206,9 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
                             : t.iWillDonate,
                       ),
                     ),
+                    ],
                   ],
-                ],
+                ),
               ),
             );
           },

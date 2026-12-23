@@ -26,6 +26,7 @@ abstract final class ApiConstants {
   // Authentication.
   static const register = '/auth/register';
   static const login = '/auth/login';
+  static const guest = '/auth/guest';
   static const refresh = '/auth/refresh';
   static const forgotPassword = '/auth/forgot-password';
   static const resetPassword = '/auth/reset-password';

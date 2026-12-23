@@ -371,41 +371,61 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   }
 
   Future<void> _openNearbyMap(List<BloodRequest> allRequests) async {
-    if (!_sortByDistance) {
-      await _toggleDistance();
-      return;
-    }
-    final withPin = allRequests
-        .where((r) => r.hospitalLocation != null)
-        .toList();
+    // Tapping the map first asks for location (permission prompt, or a
+    // settings shortcut when GPS/permission is off), then opens the map
+    // in the same tap once the position is known.
+    if (!await _ensureLocation()) return;
+    if (!mounted) return;
+    final withPin =
+        allRequests.where((r) => r.hospitalLocation != null).toList()
+          ..sort((a, b) {
+            final da = _distanceTo(a) ?? double.infinity;
+            final db = _distanceTo(b) ?? double.infinity;
+            return da.compareTo(db);
+          });
     if (withPin.isNotEmpty) {
       final loc = withPin.first.hospitalLocation!;
       await getIt<MapsLauncher>().openCoordinates(loc.latitude, loc.longitude);
-    } else {
-      await _toggleDistance();
+    } else if (_position != null) {
+      await getIt<MapsLauncher>().openCoordinates(
+        _position!.lat,
+        _position!.lon,
+      );
     }
   }
 
   Future<void> _toggleDistance() async {
-    final t = AppLocalizations.of(context)!;
     if (_sortByDistance) {
       setState(() => _sortByDistance = false);
       return;
     }
+    await _ensureLocation();
+  }
+
+  /// Makes sure [_position] is known, prompting for permission when needed.
+  /// Returns false (with a snackbar) when location is unavailable.
+  Future<bool> _ensureLocation() async {
+    final t = AppLocalizations.of(context)!;
     if (_position != null) {
       setState(() => _sortByDistance = true);
-      return;
+      return true;
     }
     setState(() => _locating = true);
-    final r = await getIt<DeviceLocation>().current();
-    if (!mounted) return;
+    final loc = getIt<DeviceLocation>();
+    final r = await loc.current();
+    if (!mounted) return false;
     setState(() => _locating = false);
     if (r.outcome == LocationOutcome.ok) {
       setState(() {
         _position = (lat: r.latitude!, lon: r.longitude!);
         _sortByDistance = true;
       });
-      return;
+      return true;
+    }
+    if (loc is GeolocatorDeviceLocation &&
+        r.outcome != LocationOutcome.failed) {
+      await _showLocationDialog(loc, r.outcome);
+      return false;
     }
     final message = switch (r.outcome) {
       LocationOutcome.denied => t.locationDenied,
@@ -413,13 +433,125 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       LocationOutcome.serviceOff => t.locationServiceOff,
       _ => t.locationFailed,
     };
-    // Manual fallback: the existing area picker.
+    // GPS off / permission blocked: offer the matching system settings.
+    // Otherwise fall back to the manual area picker.
+    final settingsAction =
+        loc is GeolocatorDeviceLocation &&
+            (r.outcome == LocationOutcome.serviceOff ||
+                r.outcome == LocationOutcome.deniedForever)
+        ? SnackBarAction(
+            label: t.settingsTitle,
+            onPressed: () => r.outcome == LocationOutcome.serviceOff
+                ? loc.openLocationSettings()
+                : loc.openAppSettings(),
+          )
+        : SnackBarAction(label: t.changeMyArea, onPressed: _chooseLocation);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: SnackBarAction(
-          label: t.changeMyArea,
-          onPressed: _chooseLocation,
+      SnackBar(content: Text(message), action: settingsAction),
+    );
+    return false;
+  }
+
+  Future<void> _showLocationDialog(
+    GeolocatorDeviceLocation loc,
+    LocationOutcome outcome,
+  ) {
+    final t = AppLocalizations.of(context)!;
+    final body = switch (outcome) {
+      LocationOutcome.serviceOff => t.locationServiceOffBody,
+      LocationOutcome.denied => t.locationDeniedBody,
+      _ => t.locationBlockedBody,
+    };
+    final actionLabel = outcome == LocationOutcome.denied
+        ? t.allowLocationAction
+        : t.openSettingsAction;
+    void onAction() {
+      switch (outcome) {
+        case LocationOutcome.serviceOff:
+          loc.openLocationSettings();
+        case LocationOutcome.denied:
+          _ensureLocation();
+        default:
+          loc.openAppSettings();
+      }
+    }
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.hero),
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(
+                color: AppColors.subtle,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.location_off_rounded,
+                color: AppColors.red,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              t.locationBlockedTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.6,
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.red,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.button),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  onAction();
+                },
+                icon: const Icon(Icons.settings_rounded, size: 20),
+                label: Text(
+                  actionLabel,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                t.cancelAction,
+                style: const TextStyle(color: AppColors.muted),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -471,14 +603,29 @@ class _HomeFeedPageState extends State<HomeFeedPage>
         return;
       }
       current = pledged;
+      if (mounted) _snack(AppLocalizations.of(context)!.pledgeDone);
     }
     if (!mounted) return;
     final action = await showPledgeSheet(context, current);
+    if (!mounted || action == null) return;
+    final t = AppLocalizations.of(context)!;
     if (action == PledgeAction.donated) {
-      await feed.reportDonated(current.id);
-      if (mounted) context.read<ProfileCubit>().load();
+      final done = await feed.reportDonated(current.id);
+      if (!mounted) return;
+      if (done != null) {
+        _snack(t.donatedThanks);
+        context.read<ProfileCubit>().load();
+      } else if (feed.state.actionFailure != null) {
+        _snack(failureMessage(t, feed.state.actionFailure!));
+      }
     } else if (action == PledgeAction.cancel) {
-      await feed.cancelPledge(current.id);
+      final done = await feed.cancelPledge(current.id);
+      if (!mounted) return;
+      if (done != null) {
+        _snack(t.pledgeCancelledMsg);
+      } else if (feed.state.actionFailure != null) {
+        _snack(failureMessage(t, feed.state.actionFailure!));
+      }
     }
   }
 
@@ -769,7 +916,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                                     context.push('/blood-request'),
                                 onDonate: () => context.push('/donations'),
                                 onHospitals: () => context.push('/hospitals'),
-                                onMyRequests: () => context.go('/requests'),
+                                onPosts: () => context.push('/new-post'),
                               ),
                               const SizedBox(height: 18),
                               Row(
@@ -787,22 +934,8 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _selectedBloodType = null;
-                                        _searchQuery = '';
-                                        _searchController.clear();
-                                      });
-                                      context.read<FeedCubit>().load(
-                                        FeedQuery(
-                                          filter:
-                                              feed.query.filter ==
-                                                  RequestFilter.urgent
-                                              ? RequestFilter.all
-                                              : RequestFilter.urgent,
-                                        ),
-                                      );
-                                    },
+                                    onPressed: () =>
+                                        context.push('/all-requests'),
                                     style: TextButton.styleFrom(
                                       foregroundColor: homeCrimson,
                                       padding: const EdgeInsets.symmetric(
@@ -813,11 +946,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                                           MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     child: Text(
-                                      feed.query.filter == RequestFilter.urgent
-                                          ? t.showAllRequests
-                                          : (lang == 'ar'
-                                                ? 'عرض الكل'
-                                                : 'See all'),
+                                      lang == 'ar' ? 'عرض الكل' : 'See all',
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w500,

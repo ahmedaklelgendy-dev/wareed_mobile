@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../features/donations/data/models/recent_donor_ticker_item.dart';
 import '../../features/donations/presentation/cubit/donor_ticker_cubit.dart';
@@ -101,17 +100,6 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
     });
   }
 
-  void _openItem(BuildContext context, RecentDonorTickerItem item) {
-    switch (item.kind) {
-      case TickerItemKind.bloodDonation:
-        context.go('/');
-      case TickerItemKind.moneyDonation:
-        context.push('/donations');
-      case TickerItemKind.post:
-        context.push('/posts');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final cubit = _cubitOrNull();
@@ -160,11 +148,7 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
                       final item = items[index % items.length];
                       return Padding(
                         padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: _TickerCard(
-                          item: item,
-                          isAr: isAr,
-                          onTap: () => _openItem(context, item),
-                        ),
+                        child: _TickerCard(item: item, isAr: isAr),
                       );
                     },
                   ),
@@ -179,15 +163,10 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
 }
 
 class _TickerCard extends StatelessWidget {
-  const _TickerCard({
-    required this.item,
-    required this.isAr,
-    required this.onTap,
-  });
+  const _TickerCard({required this.item, required this.isAr});
 
   final RecentDonorTickerItem item;
   final bool isAr;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -201,10 +180,7 @@ class _TickerCard extends StatelessWidget {
     ];
     final subtitle = subtitleParts.join(' • ');
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
+    return Container(
         constraints: const BoxConstraints(minWidth: 215, maxWidth: 300),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -322,7 +298,6 @@ class _TickerCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
     );
   }
 

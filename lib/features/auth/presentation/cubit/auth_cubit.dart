@@ -59,6 +59,11 @@ class AuthCubit extends Cubit<AuthState> {
     _applySession(await loginUser(LoginParams(phone, password)));
   }
 
+  Future<void> guest() async {
+    emit(const AuthState(status: AuthStatus.loading));
+    _applySession(await repository.guest());
+  }
+
   Future<void> register(RegisterData data) async {
     emit(const AuthState(status: AuthStatus.loading));
     _applySession(await registerUser(data));

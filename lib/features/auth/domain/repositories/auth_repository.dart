@@ -7,6 +7,9 @@ abstract interface class AuthRepository {
   Future<Either<Failure, AuthUser>> register(RegisterData data);
   Future<Either<Failure, AuthUser>> login(String phone, String password);
 
+  /// Anonymous guest session (read-only on the backend).
+  Future<Either<Failure, AuthUser>> guest();
+
   /// Restores a saved session. `Right(null)` means no valid session.
   Future<Either<Failure, AuthUser?>> restore();
   Future<Either<Failure, Unit>> logout();

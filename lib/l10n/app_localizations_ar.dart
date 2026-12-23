@@ -586,6 +586,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelPledge => 'إلغاء تعهّدي';
 
   @override
+  String get pledgeDone => 'تم التعهد، صاحب الطلب وصله إشعار';
+
+  @override
+  String get donatedThanks => 'جزاك الله خيرًا، تم تسجيل تبرعك';
+
+  @override
+  String get pledgeCancelledMsg => 'تم إلغاء تعهدك';
+
+  @override
+  String get confirmDonatedTitle => 'أكيد تبرعت؟';
+
+  @override
+  String get confirmDonatedBody =>
+      'هيتسجل إنك تبرعت وهيتزود كيس على الطلب، وإتاحتك للتبرع هتتقفل لحد ما تفعّلها من الملف الشخصي.';
+
+  @override
+  String get confirmCancelPledgeTitle => 'تلغي تعهدك؟';
+
+  @override
+  String get confirmCancelPledgeBody => 'صاحب الطلب هيوصله إنك لغيت التعهد.';
+
+  @override
   String shareTextBody(int bags, String type, String hospital, String place) {
     String _temp0 = intl.Intl.pluralLogic(
       bags,
@@ -946,6 +968,30 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get locationDeniedForever =>
       'الموقع متقفل للتطبيق. اختار منطقتك بدلها أو اسمح بيه من إعدادات الموبايل.';
+
+  @override
+  String get locationBlockedTitle => 'فعّل الموقع';
+
+  @override
+  String get locationBlockedBody =>
+      'إذن الموقع متقفل للتطبيق. افتح الإعدادات واسمح بالموقع عشان تشوف الطلبات القريبة منك على الخريطة.';
+
+  @override
+  String get openSettingsAction => 'افتح الإعدادات';
+
+  @override
+  String get cancelAction => 'إلغاء';
+
+  @override
+  String get locationServiceOffBody =>
+      'الموقع مقفول على الموبايل. فعّله من الإعدادات عشان تشوف الطلبات القريبة منك على الخريطة.';
+
+  @override
+  String get locationDeniedBody =>
+      'محتاجين إذن الموقع عشان نوريك الطلبات القريبة منك على الخريطة.';
+
+  @override
+  String get allowLocationAction => 'اسمح بالموقع';
 
   @override
   String get locationServiceOff =>

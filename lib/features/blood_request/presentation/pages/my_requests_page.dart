@@ -81,6 +81,7 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
         final tab = RequestTab.values.indexOf(state.tab);
         return PreviewPage(
           title: t.myRequestsTab,
+          onRefresh: () => context.read<MyRequestsCubit>().load(state.tab),
           children: [
             Row(
               children: [
@@ -378,9 +379,17 @@ class RequestDetails extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final cubit = context.read<MyRequestsCubit>();
     final open = request.status == RequestStatus.open;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      child: Column(
+    return RefreshIndicator(
+      onRefresh: () async {
+        await Future.wait([
+          cubit.load(cubit.state.tab),
+          context.read<PledgesCubit>().load(request.id),
+        ]);
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -676,6 +685,7 @@ class RequestDetails extends StatelessWidget {
           ),
         ],
       ),
+      )
     );
   }
 
@@ -852,7 +862,8 @@ class _PledgesList extends StatelessWidget {
               ),
             ),
           ),
-      ],
+        ],
+      
     );
   }
 }
