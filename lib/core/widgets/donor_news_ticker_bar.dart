@@ -23,12 +23,10 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
     with WidgetsBindingObserver {
   static const _scrollStepInterval = Duration(milliseconds: 30);
   static const _scrollStepPx = 0.85;
-  static const _refreshInterval = Duration(minutes: 2);
   static const _resumeDelay = Duration(seconds: 2);
 
   final ScrollController _scrollController = ScrollController();
   Timer? _scrollTimer;
-  Timer? _refreshTimer;
   Timer? _resumeTimer;
   bool _userInteracting = false;
   bool _appResumed = true;
@@ -59,7 +57,8 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
     if (_appResumed == resumed) return;
     _appResumed = resumed;
     if (resumed) {
-      _cubitOrNull()?.load();
+      // No refetch on resume: the ticker only reloads on pull-to-refresh
+      // (plus its first load in initState).
       _startTimers();
     } else {
       _stopTimers();
@@ -83,17 +82,11 @@ class _DonorNewsTickerBarState extends State<DonorNewsTickerBar>
       if (position.maxScrollExtent <= 0) return;
       _scrollController.jumpTo(position.pixels + _scrollStepPx);
     });
-    _refreshTimer = Timer.periodic(_refreshInterval, (_) {
-      if (!mounted) return;
-      _cubitOrNull()?.load();
-    });
   }
 
   void _stopTimers() {
     _scrollTimer?.cancel();
     _scrollTimer = null;
-    _refreshTimer?.cancel();
-    _refreshTimer = null;
   }
 
   void _pauseForUser() {
