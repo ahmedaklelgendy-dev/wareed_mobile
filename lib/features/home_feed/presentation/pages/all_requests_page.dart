@@ -8,6 +8,7 @@ import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/utils/share_service.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -182,8 +183,13 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
     final t = AppLocalizations.of(context)!;
     final feed = context.watch<FeedCubit>().state;
     final profile = context.watch<ProfileCubit>().state.profile;
+    final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
-      appBar: AppTopBar(title: t.showAllRequests),
+      backgroundColor: AppColors.subtle,
+      appBar: AppTopBar(
+        title: t.showAllRequests,
+        backgroundColor: AppColors.subtle,
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
@@ -192,28 +198,149 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
             onRefresh: () async => _loadAll(), 
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 6, 2, 2), 
+                  child: Row(
+                    children: [
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              lang == 'ar'
+                                  ? 'كل طلبات الدم'
+                                  : 'All blood requests',
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              lang == 'ar'
+                                  ? 'في كل المحافظات'
+                                  : 'Across all governorates',
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        children: [
+                          Text(
+                            '${feed.requests.length}${feed.requestsNext != null ? '+' : ''}',
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            lang == 'ar' ? 'طلب' : 'requests',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 if (feed.status == FeedStatus.loading &&
                     feed.requests.isEmpty)
                   const SkeletonColumn(count: 4)
                 else if (feed.status == FeedStatus.failure)
-                  Column(
-                    children: [
-                      const SizedBox(height: 120),
-                      Text(failureMessage(t, feed.failure!)),
-                      TextButton(
-                        onPressed: _loadAll,
-                        child: Text(t.retry),
-                      ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: 90),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFCECEF),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.cloud_off_rounded,
+                            color: AppColors.red,
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          failureMessage(t, feed.failure!),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton(
+                          onPressed: _loadAll,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.red,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.button,
+                              ),
+                            ),
+                          ),
+                          child: Text(t.retry),
+                        ),
+                      ],
+                    ),
                   )
                 else if (feed.requests.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 120),
-                    child: Text(
-                      t.noRequestsYet,
-                      textAlign: TextAlign.center,
+                    padding: const EdgeInsets.only(top: 90),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFCECEF),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.bloodtype_outlined,
+                            color: AppColors.red,
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          t.noRequestsYet,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: _loadAll,
+                          child: Text(t.noRequestsRefresh),
+                        ),
+                      ],
                     ),
                   )
                 else ...[
@@ -223,6 +350,7 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
                       index: i,
                       child: CompactRequestCard(
                         request: feed.requests[i],
+                        highlightUrgent: true,
                         canDonate: profile?.isAvailable ?? true,
                         onDonate: () => _donate(feed.requests[i]),
                         onShare: () => _share(feed.requests[i]),
@@ -232,12 +360,30 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
                     const SizedBox(height: 12),
                   ],
                   if (feed.requestsNext != null)
-                    Center(
-                      child: TextButton(
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      child: OutlinedButton(
                         onPressed: feed.loadingMore
                             ? () {}
                             : () => context.read<FeedCubit>().loadMore(),
-                        child: Text(t.loadMore),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.red,
+                          side: const BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.button,
+                            ),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        child: feed.loadingMore
+                            ? const AppLoader(size: 20)
+                            : Text(t.loadMore),
                       ),
                     ),
                 ],

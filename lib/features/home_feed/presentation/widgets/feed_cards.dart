@@ -488,10 +488,15 @@ class CompactRequestCard extends StatelessWidget {
     this.onReport,
     this.distanceKm,
     this.canDonate = true,
+    this.highlightUrgent = false,
   });
   final BloodRequest request;
   final VoidCallback onDonate;
   final VoidCallback? onShare, onReport;
+
+  /// All Requests only: small red "عاجل" badge on urgent cards; the card
+  /// itself stays identical to the normal/home card. Other screens unchanged.
+  final bool highlightUrgent;
 
   /// Straight-line distance from the phone to the hospital pin, only set after
   /// the user opted in to sorting by distance.
@@ -512,6 +517,7 @@ class CompactRequestCard extends StatelessWidget {
     final headerText = request.deadline != null
         ? timeLeftLabel(t, request.deadline!, DateTime.now())
         : urgencyLabel(t, request.urgency);
+    final urgent = highlightUrgent && request.urgency == Urgency.critical;
     final subtitleParts = <String>[
       if (donated && request.myDonatedAt != null)
         lang == 'ar'
@@ -545,9 +551,42 @@ class CompactRequestCard extends StatelessWidget {
           children: [
             Container(
               color: homeDark,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7.5),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7.5), 
               child: Row(
                 children: [
+                  if (urgent) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.bolt_rounded,
+                            color: Colors.white,
+                            size: 13,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            lang == 'ar' ? 'عاجل' : 'Urgent',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Text(
                       headerText,

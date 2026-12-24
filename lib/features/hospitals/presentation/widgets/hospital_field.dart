@@ -302,6 +302,16 @@ class _HospitalPickerState extends State<_HospitalPicker> {
                 ),
               ),
             ),
+            // Other hospital first, so it is visible without scrolling
+            // to the bottom of the list.
+            ListTile(
+              key: const ValueKey('hospital-not-listed'),
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(t.hospitalNotListed),
+              onTap: () =>
+                  Navigator.pop(context, const _HospitalChoice.other()),
+            ),
+            const Divider(height: 1),
             Expanded(
               child: matches.isEmpty
                   ? Center(child: Text(t.noHospitalsFound))
@@ -318,13 +328,6 @@ class _HospitalPickerState extends State<_HospitalPicker> {
                         ),
                       ),
                     ),
-            ),
-            ListTile(
-              key: const ValueKey('hospital-not-listed'),
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(t.hospitalNotListed),
-              onTap: () =>
-                  Navigator.pop(context, const _HospitalChoice.other()),
             ),
             if (widget.hospitals.any((h) => h.creditsOpenStreetMap))
               const Padding(
