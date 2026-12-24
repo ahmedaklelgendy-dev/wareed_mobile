@@ -17,6 +17,7 @@ class UserProfileModel extends UserProfile {
     super.governorate,
     super.district,
     super.lastDonationAt,
+    super.nextDonationAt,
     super.avatarUrl,
   });
 
@@ -37,6 +38,9 @@ class UserProfileModel extends UserProfile {
     lastDonationAt: j['lastDonationAt'] == null
         ? null
         : DateTime.parse(j['lastDonationAt'] as String),
+    nextDonationAt: j['nextDonationAt'] == null
+        ? null
+        : DateTime.tryParse(j['nextDonationAt'] as String), 
     avatarUrl: j['avatarUrl'] as String?,
   );
 }

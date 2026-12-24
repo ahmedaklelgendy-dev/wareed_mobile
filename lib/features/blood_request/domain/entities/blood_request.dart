@@ -59,6 +59,8 @@ class BloodRequest extends Equatable {
     this.notes,
     this.contactPhone,
     this.myPledge,
+    this.myPledgedAt,
+    this.myDonatedAt,
     this.hospitalId,
     this.hospitalLocation,
     this.selfReportedDonatedCount = 0,
@@ -83,6 +85,10 @@ class BloodRequest extends Equatable {
   /// Only present for the author and for donors with an active pledge.
   final String? contactPhone;
   final PledgeStatus? myPledge;
+
+  /// When I pledged, and when I reported donating, for my own pledge.
+  final DateTime? myPledgedAt;
+  final DateTime? myDonatedAt;
 
   /// Set when the hospital was picked from the directory; null for old
   /// requests and hospitals typed by hand.
@@ -118,6 +124,8 @@ class BloodRequest extends Equatable {
     notes,
     contactPhone,
     myPledge,
+    myPledgedAt,
+    myDonatedAt,
     hospitalId,
     hospitalLocation,
     selfReportedDonatedCount,

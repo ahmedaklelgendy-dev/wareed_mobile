@@ -20,10 +20,15 @@ class AuthCubit extends Cubit<AuthState> {
     required this.requestReset,
     required this.resetPasswordUseCase,
     this.beforeSignOut,
+    this.onSignOut,
   }) : super(const AuthState());
 
   /// Runs while the session is still valid (e.g. to clear the push token).
   final Future<void> Function()? beforeSignOut;
+
+  /// Runs after the tokens are gone: clears every in-memory cache that held
+  /// the previous user's data (profile, feed, my requests, ticker, images).
+  final void Function()? onSignOut;
   final AuthRepository repository;
   final RestoreSession restoreSession;
   final LoginUser loginUser;
@@ -72,6 +77,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signOut() async {
     await beforeSignOut?.call();
     await signOutUseCase(const NoParams());
+    onSignOut?.call();
     if (isClosed) return;
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }

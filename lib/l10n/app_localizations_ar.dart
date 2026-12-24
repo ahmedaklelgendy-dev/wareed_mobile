@@ -589,6 +589,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pledgeDone => 'تم التعهد، صاحب الطلب وصله إشعار';
 
   @override
+  String get alreadyDonatedLabel => 'تبرعت ✓';
+
+  @override
+  String get cooldownWarningTitle => 'لسه في فترة الانتظار';
+
+  @override
+  String get cooldownWarningBody =>
+      'المفروض تستنى ٦٠ يوم بين كل تبرع والتاني. لو فعّلت إتاحتك دلوقتي وتبرعت قبل المدة ما تخلص، ده هيبقى على مسؤوليتك الشخصية.';
+
+  @override
+  String get cooldownWarningConfirm => 'فاهم، فعّل على مسؤوليتي';
+
+  @override
   String get donatedThanks => 'جزاك الله خيرًا، تم تسجيل تبرعك';
 
   @override

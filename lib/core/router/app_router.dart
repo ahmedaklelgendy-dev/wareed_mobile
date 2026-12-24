@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../di/injection.dart';
 import '../network/api_checker.dart';
+import '../widgets/guest_gate.dart';
 import '../../features/blood_request/presentation/cubit/blood_request_cubit.dart';
 
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
@@ -127,7 +128,8 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
     ),
     GoRoute(
       path: '/edit-profile',
-      builder: (context, state) => const EditProfilePage(),
+      builder: (context, state) =>
+          const GuestGate(showAppBar: true, child: EditProfilePage()),
     ),
     ShellRoute(
       builder: (context, state, child) =>
@@ -152,7 +154,7 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
         ),
         GoRoute(
           path: '/profile',
-          builder: (context, state) => const ProfilePage(),
+          builder: (context, state) => const GuestGate(child: ProfilePage()),
         ),
       ],
     ),
@@ -162,20 +164,27 @@ GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
     ),
     GoRoute(
       path: '/blood-request',
-      builder: (context, state) => BlocProvider(
-        create: (_) => getIt<BloodRequestCubit>(),
-        child: const BloodRequestPage(),
+      builder: (context, state) => GuestGate(
+        showAppBar: true,
+        child: BlocProvider(
+          create: (_) => getIt<BloodRequestCubit>(),
+          child: const BloodRequestPage(),
+        ),
       ),
     ),
     GoRoute(
       path: '/create',
-      builder: (context, state) => const CreateHubPage(),
+      builder: (context, state) =>
+          const GuestGate(showAppBar: true, child: CreateHubPage()),
     ),
     GoRoute(
       path: '/new-post',
-      builder: (context, state) => BlocProvider(
-        create: (_) => getIt<CreatePostCubit>(),
-        child: const NewPostPage(),
+      builder: (context, state) => GuestGate(
+        showAppBar: true,
+        child: BlocProvider(
+          create: (_) => getIt<CreatePostCubit>(),
+          child: const NewPostPage(),
+        ),
       ),
     ),
     GoRoute(

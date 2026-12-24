@@ -588,6 +588,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pledgeDone => 'Pledge saved, the requester was notified';
 
   @override
+  String get alreadyDonatedLabel => 'Donated ✓';
+
+  @override
+  String get cooldownWarningTitle => 'Still in the waiting period';
+
+  @override
+  String get cooldownWarningBody =>
+      'You should wait 60 days between donations. If you turn availability on now and donate before the period ends, that is on your own responsibility.';
+
+  @override
+  String get cooldownWarningConfirm => 'I understand, turn it on';
+
+  @override
   String get donatedThanks => 'Thank you, your donation was recorded';
 
   @override

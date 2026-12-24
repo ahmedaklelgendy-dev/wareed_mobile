@@ -26,8 +26,9 @@ class SecureTokenStore implements TokenStore {
       : _storage.write(key: _refreshKey, value: token);
   @override
   Future<void> clear() async {
-    await _storage.delete(key: _key);
-    await _storage.delete(key: _refreshKey);
+    // Logout clears all cache: delete every secure-storage entry, not just
+    // the two token keys, so nothing from the previous session survives.
+    await _storage.deleteAll();
   }
 }
 

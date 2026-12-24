@@ -454,12 +454,17 @@ class NearbyMapPreviewSection extends StatelessWidget {
     this.loading = false,
   });
 
-  final int nearbyCount;
+  /// Null when the user has not chosen a governorate yet.
+  final int? nearbyCount;
   final String? governorateName;
   final VoidCallback onOpenMap;
   final bool loading;
 
   String _badgeLabel(String lang) {
+    final count = nearbyCount;
+    if (count == null) {
+      return lang == 'ar' ? 'اختار منطقتك الأول' : 'Select your area first';
+    }
     final areaAr = (governorateName != null && governorateName!.isNotEmpty)
         ? 'في $governorateName'
         : 'في محافظتك';
@@ -467,15 +472,15 @@ class NearbyMapPreviewSection extends StatelessWidget {
         ? 'in $governorateName'
         : 'in your governorate';
     if (lang == 'ar') {
-      if (nearbyCount == 0) return 'لا توجد طلبات $areaAr';
-      if (nearbyCount == 1) return 'طلب واحد $areaAr';
-      if (nearbyCount == 2) return 'طلبان $areaAr';
-      if (nearbyCount <= 10) return '$nearbyCount طلبات $areaAr';
-      return '$nearbyCount طلب $areaAr';
+      if (count == 0) return 'لا توجد طلبات $areaAr';
+      if (count == 1) return 'طلب واحد $areaAr';
+      if (count == 2) return 'طلبان $areaAr';
+      if (count <= 10) return '$count طلبات $areaAr';
+      return '$count طلب $areaAr';
     }
-    if (nearbyCount == 0) return 'No requests $areaEn';
-    if (nearbyCount == 1) return '1 request $areaEn';
-    return '$nearbyCount requests $areaEn';
+    if (count == 0) return 'No requests $areaEn';
+    if (count == 1) return '1 request $areaEn';
+    return '$count requests $areaEn';
   }
 
   @override

@@ -1130,6 +1130,30 @@ abstract class AppLocalizations {
   /// **'تم التعهد، صاحب الطلب وصله إشعار'**
   String get pledgeDone;
 
+  /// No description provided for @alreadyDonatedLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبرعت ✓'**
+  String get alreadyDonatedLabel;
+
+  /// No description provided for @cooldownWarningTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه في فترة الانتظار'**
+  String get cooldownWarningTitle;
+
+  /// No description provided for @cooldownWarningBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'المفروض تستنى ٦٠ يوم بين كل تبرع والتاني. لو فعّلت إتاحتك دلوقتي وتبرعت قبل المدة ما تخلص، ده هيبقى على مسؤوليتك الشخصية.'**
+  String get cooldownWarningBody;
+
+  /// No description provided for @cooldownWarningConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'فاهم، فعّل على مسؤوليتي'**
+  String get cooldownWarningConfirm;
+
   /// No description provided for @donatedThanks.
   ///
   /// In ar, this message translates to:

@@ -22,6 +22,8 @@ class BloodRequestModel extends BloodRequest {
     super.notes,
     super.contactPhone,
     super.myPledge,
+    super.myPledgedAt,
+    super.myDonatedAt,
     super.hospitalId,
     super.hospitalLocation,
     super.selfReportedDonatedCount,
@@ -62,6 +64,12 @@ class BloodRequestModel extends BloodRequest {
         notes: j['notes'] as String?,
         contactPhone: j['contactPhone'] as String?,
         myPledge: PledgeStatus.fromApi(j['myPledgeStatus'] as String?),
+        myPledgedAt: j['myPledgedAt'] == null
+            ? null
+            : DateTime.tryParse(j['myPledgedAt'] as String),
+        myDonatedAt: j['myDonatedAt'] == null
+            ? null
+            : DateTime.tryParse(j['myDonatedAt'] as String), 
         hospitalId: j['hospitalId'] as int?,
         hospitalLocation: HospitalModel.locationFromJson(j['hospitalLocation']),
         selfReportedDonatedCount: j['selfReportedDonatedCount'] as int? ?? 0,

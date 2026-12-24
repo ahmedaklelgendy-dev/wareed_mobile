@@ -122,6 +122,40 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> _toggleAvailability(UserProfile profile, bool value) async {
+    if (value && profile.inDonationCooldown) {
+      final t = AppLocalizations.of(context)!;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            t.cooldownWarningTitle,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            t.cooldownWarningBody,
+            style: const TextStyle(fontSize: 13, height: 1.6),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(t.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(t.cooldownWarningConfirm),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    await _toggle(ProfileUpdate(isAvailable: value));
+  }
+
   Future<void> _toggle(ProfileUpdate update) async {
     final ok = await context.read<ProfileCubit>().update(update);
     if (!mounted || ok) return;
@@ -381,8 +415,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   trailing: Switch(
                     value: profile.isAvailable,
                     onChanged: (value) =>
-                        _toggle(ProfileUpdate(isAvailable: value)),
-                  ),
+                        _toggleAvailability(profile, value),
+                  ), 
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:get_it/get_it.dart';
 
 import '../network/locations_api.dart';
@@ -113,6 +114,18 @@ void configureDependencies({
         requestReset: getIt(),
         resetPasswordUseCase: getIt(),
         beforeSignOut: () => getIt<PushRegistrar>().beforeSignOut(),
+        onSignOut: () {
+          // Logout clears all cache: every singleton cubit that held the
+          // previous user's data, plus Flutter's image cache. Tokens are
+          // already deleted by the sign-out use case.
+          getIt<ProfileCubit>().reset();
+          getIt<FeedCubit>().reset();
+          getIt<MyRequestsCubit>().reset();
+          getIt<DonorTickerCubit>().reset();
+          PaintingBinding.instance.imageCache
+            ..clear()
+            ..clearLiveImages();
+        },
       ),
     );
 

@@ -18,6 +18,7 @@ class UserProfile extends Equatable {
     this.governorate,
     this.district,
     this.lastDonationAt,
+    this.nextDonationAt,
     this.avatarUrl,
   });
   final int id, donationsCount, unreadNotifications;
@@ -39,6 +40,20 @@ class UserProfile extends Equatable {
 
   /// Self-reported by the user. Nothing here verifies a donation.
   final DateTime? lastDonationAt;
+
+  /// Server-computed end of the 60-day donation cooldown, when running.
+  final DateTime? nextDonationAt;
+
+  /// Availability is the donor's own switch: after donating it turns
+  /// off for the cooldown, and turning it back on early is on their
+  /// own responsibility (the profile warns first).
+  bool get canDonateNow => isAvailable;
+
+  bool get inDonationCooldown {
+    final next =
+        nextDonationAt ?? lastDonationAt?.add(const Duration(days: 60));
+    return next != null && next.isAfter(DateTime.now());
+  }
   final DateTime createdAt;
 
   @override
@@ -57,6 +72,7 @@ class UserProfile extends Equatable {
     governorate,
     district,
     lastDonationAt,
+    nextDonationAt,
     avatarUrl,
   ];
 }

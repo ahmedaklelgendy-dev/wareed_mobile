@@ -191,6 +191,7 @@ class UrgentRequestCard extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
     final pledged = request.myPledge == PledgeStatus.onTheWay;
+    final donated = request.myPledge == PledgeStatus.donated;
     final total = request.bagsNeeded.clamp(1, 20);
     final done = request.bagsCollected.clamp(0, total);
     final remaining = (total - done).clamp(0, total);
@@ -209,6 +210,8 @@ class UrgentRequestCard extends StatelessWidget {
     final callLabel = lang == 'ar' ? 'اتصل' : 'Call';
     final primaryLabel = request.isMine
         ? t.viewMyRequests
+        : donated
+        ? t.alreadyDonatedLabel
         : pledged
         ? t.viewPledge
         : (lang == 'ar' ? 'هتبرع' : t.iWillDonate);
@@ -415,6 +418,8 @@ class UrgentRequestCard extends StatelessWidget {
                           child: FilledButton(
                             onPressed: request.isMine
                                 ? onViewMine
+                                : donated
+                                ? null
                                 : (pledged || canDonate ? onDonate : null),
                             style: FilledButton.styleFrom(
                               backgroundColor: homeCrimson,
@@ -503,14 +508,21 @@ class CompactRequestCard extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
     final pledged = request.myPledge == PledgeStatus.onTheWay;
-    final label = pledged
+    final donated = request.myPledge == PledgeStatus.donated;
+    final label = donated
+        ? t.alreadyDonatedLabel
+        : pledged
         ? t.viewPledge
         : (lang == 'ar' ? 'هتبرع' : t.donateAction);
     final headerText = request.deadline != null
         ? timeLeftLabel(t, request.deadline!, DateTime.now())
         : urgencyLabel(t, request.urgency);
     final subtitleParts = <String>[
-      t.bagsNeeded(request.bagsNeeded),
+      if (donated && request.myDonatedAt != null)
+        lang == 'ar'
+            ? 'تبرعت يوم ${DateFormat.yMMMd('ar').format(request.myDonatedAt!.toLocal())}'
+            : 'Donated ${DateFormat.yMMMd('en').format(request.myDonatedAt!.toLocal())}',
+      t.bagsNeeded(request.bagsNeeded), 
       if (distanceKm != null)
         lang == 'ar' ? '${_km(distanceKm!)} كم منك' : '${_km(distanceKm!)} km away'
       else if (placeLine(request, lang).isNotEmpty)
@@ -637,7 +649,7 @@ class CompactRequestCard extends StatelessWidget {
                   SizedBox(
                     height: 38,
                     child: FilledButton(
-                      onPressed: request.isMine
+                      onPressed: request.isMine || donated
                           ? null
                           : (pledged || canDonate ? onDonate : null),
                       style: FilledButton.styleFrom(

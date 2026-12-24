@@ -19,6 +19,7 @@ import '../../../blood_request/domain/entities/blood_request.dart';
 import '../../../donations/presentation/cubit/donor_ticker_cubit.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/utils/share_service.dart';
 import '../../../../core/utils/push_registrar.dart';
@@ -43,6 +44,11 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   ({double lat, double lon})? _position;
   bool _sortByDistance = false;
   bool _locating = false;
+
+  /// Governorate picked in the area sheet when the profile has none yet
+  /// (guests cannot save it to their profile, so it lives here).
+  String? _chosenGovernorateId;
+  String? _chosenGovernorateName;
   bool _updatingAvailability = false;
 
   Future<void> _setAvailability(bool value) async {
@@ -371,13 +377,27 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   }
 
   Future<void> _openNearbyMap(List<BloodRequest> allRequests) async {
-    // Tapping the map first asks for location (permission prompt, or a
-    // settings shortcut when GPS/permission is off), then opens the map
-    // in the same tap once the position is known.
-    if (!await _ensureLocation()) return;
+    // 1) No governorate yet: pick one first from the bottom sheet.
+    var governorateId =
+        context.read<ProfileCubit>().state.profile?.governorateId ??
+        _chosenGovernorateId;
+    if (governorateId == null || governorateId.isEmpty) {
+      governorateId = await _chooseLocation();
+      if (!mounted || governorateId == null || governorateId.isEmpty) return;
+    }
+    // 2) Ask for location. If the user does not turn it on, that is fine:
+    //    the map still opens on a hospital in their governorate that has a
+    //    blood request. Only going to system settings stops here.
+    if (!await _ensureLocation(proceedWithout: true)) return;
     if (!mounted) return;
     final withPin =
-        allRequests.where((r) => r.hospitalLocation != null).toList()
+        allRequests
+            .where(
+              (r) =>
+                  r.hospitalLocation != null &&
+                  r.governorateId == governorateId,
+            )
+            .toList()
           ..sort((a, b) {
             final da = _distanceTo(a) ?? double.infinity;
             final db = _distanceTo(b) ?? double.infinity;
@@ -386,12 +406,14 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     if (withPin.isNotEmpty) {
       final loc = withPin.first.hospitalLocation!;
       await getIt<MapsLauncher>().openCoordinates(loc.latitude, loc.longitude);
-    } else if (_position != null) {
-      await getIt<MapsLauncher>().openCoordinates(
-        _position!.lat,
-        _position!.lon,
-      );
+      return;
     }
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    _snack(
+      isAr
+          ? 'مفيش مستشفى فيها طلب دم في محافظتك دلوقتي'
+          : 'No hospital with a blood request in your governorate right now',
+    );
   }
 
   Future<void> _toggleDistance() async {
@@ -403,8 +425,10 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   }
 
   /// Makes sure [_position] is known, prompting for permission when needed.
-  /// Returns false (with a snackbar) when location is unavailable.
-  Future<bool> _ensureLocation() async {
+  /// Returns whether the caller should continue: true when the position is
+  /// known, or when [proceedWithout] is set and the user chose not to turn
+  /// location on. Going to system settings returns false.
+  Future<bool> _ensureLocation({bool proceedWithout = false}) async {
     final t = AppLocalizations.of(context)!;
     if (_position != null) {
       setState(() => _sortByDistance = true);
@@ -424,9 +448,26 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     }
     if (loc is GeolocatorDeviceLocation &&
         r.outcome != LocationOutcome.failed) {
-      await _showLocationDialog(loc, r.outcome);
-      return false;
+      final action = await _showLocationDialog(loc, r.outcome);
+      if (!mounted) return false;
+      if (action == 'allow') {
+        // Permission prompt again; continue either way when allowed to.
+        final retry = await loc.current();
+        if (!mounted) return false;
+        if (retry.outcome == LocationOutcome.ok) {
+          setState(() {
+            _position = (lat: retry.latitude!, lon: retry.longitude!);
+            _sortByDistance = true;
+          });
+          return true;
+        }
+        return proceedWithout;
+      }
+      // 'settings': the user left for system settings, stop here.
+      // 'cancel': they do not want location on; continue without it.
+      return proceedWithout && action == 'cancel';
     }
+    if (proceedWithout) return true;
     final message = switch (r.outcome) {
       LocationOutcome.denied => t.locationDenied,
       LocationOutcome.deniedForever => t.locationDeniedForever,
@@ -452,10 +493,11 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     return false;
   }
 
-  Future<void> _showLocationDialog(
+  /// Returns 'allow', 'settings', or 'cancel'.
+  Future<String> _showLocationDialog(
     GeolocatorDeviceLocation loc,
     LocationOutcome outcome,
-  ) {
+  ) async {
     final t = AppLocalizations.of(context)!;
     final body = switch (outcome) {
       LocationOutcome.serviceOff => t.locationServiceOffBody,
@@ -465,17 +507,19 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     final actionLabel = outcome == LocationOutcome.denied
         ? t.allowLocationAction
         : t.openSettingsAction;
-    void onAction() {
+    String onAction() {
       switch (outcome) {
         case LocationOutcome.serviceOff:
           loc.openLocationSettings();
+          return 'settings';
         case LocationOutcome.denied:
-          _ensureLocation();
+          return 'allow';
         default:
           loc.openAppSettings();
+          return 'settings';
       }
     }
-    return showDialog<void>(
+    final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
@@ -529,10 +573,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                     borderRadius: BorderRadius.circular(AppRadii.button),
                   ),
                 ),
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  onAction();
-                },
+                onPressed: () => Navigator.pop(dialogContext, onAction()),
                 icon: const Icon(Icons.settings_rounded, size: 20),
                 label: Text(
                   actionLabel,
@@ -545,7 +586,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
             ),
             const SizedBox(height: 6),
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext, 'cancel'),
               child: Text(
                 t.cancelAction,
                 style: const TextStyle(color: AppColors.muted),
@@ -555,6 +596,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
         ),
       ),
     );
+    return result ?? 'cancel';
   }
 
   double? _distanceTo(BloodRequest r) {
@@ -697,8 +739,10 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
-  void _chooseLocation() {
-    showModalBottomSheet<void>(
+  /// Opens the area bottom sheet; returns the chosen governorate id, or
+  /// null when the sheet is dismissed without choosing.
+  Future<String?> _chooseLocation() {
+    return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -714,7 +758,17 @@ class _HomeFeedPageState extends State<HomeFeedPage>
             EgyptLocationFields(
               onChanged: (governorate, district) async {
                 if (governorate == null || district == null) return;
-                Navigator.pop(sheetContext);
+                final lang = Localizations.localeOf(context).languageCode;
+                setState(() {
+                  _chosenGovernorateId = governorate.id;
+                  _chosenGovernorateName = governorate.name(lang);
+                });
+                Navigator.pop(sheetContext, governorate.id);
+                // Guests cannot save an area to their profile; the local
+                // choice above is enough for the map and the nearby count.
+                final isGuest =
+                    context.read<AuthCubit>().state.user?.isGuest ?? false;
+                if (isGuest) return;
                 final ok = await context.read<ProfileCubit>().update(
                   ProfileUpdate(
                     governorateId: governorate.id,
@@ -800,10 +854,12 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       list = [for (final e in indexed) e.$2];
     }
     final allVisibleRequests = [...urgentRequests, ...list];
-    final userGovId = profile?.governorateId;
+    final userGovId = profile?.governorateId ?? _chosenGovernorateId;
+    // No governorate chosen: there is no "near you" count to show. Counting
+    // every visible request here claimed they were all in the user's area.
     final nearbyCount = (userGovId != null && userGovId.isNotEmpty)
         ? allVisibleRequests.where((r) => r.governorateId == userGovId).length
-        : allVisibleRequests.length;
+        : null;
 
     // The greeting and search stay pinned at the top; the filter chips scroll
     // with the feed, and the pinned part slides away when scrolling down.
@@ -1161,7 +1217,9 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                                 const SizedBox(height: 6),
                                 NearbyMapPreviewSection(
                                   nearbyCount: nearbyCount,
-                                  governorateName: governorateText,
+                                  governorateName:
+                                      governorateText ??
+                                      _chosenGovernorateName,
                                   loading: _locating,
                                   onOpenMap: () =>
                                       _openNearbyMap(allVisibleRequests),
