@@ -34,19 +34,19 @@ class AuthRepositoryImpl implements AuthRepository {
   });
 
   @override
-  Future<Either<Failure, Unit>> requestPasswordReset(String phone) =>
+  Future<Either<Failure, Unit>> requestPasswordReset(String email) =>
       safeCall(() async {
-        await remote.requestPasswordReset(phone);
+        await remote.requestPasswordReset(email);
         return unit;
       });
 
   @override
   Future<Either<Failure, Unit>> resetPassword(
-    String phone,
+    String email,
     String code,
-    String newPassword,
+    String password,
   ) => safeCall(() async {
-    await remote.resetPassword(phone, code, newPassword);
+    await remote.resetPassword(email, code, password);
     return unit;
   });
 }

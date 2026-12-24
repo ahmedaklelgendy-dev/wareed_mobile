@@ -245,7 +245,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoverySubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'ولا يهمك، اكتب رقم الموبايل المرتبط بحسابك علشان تسترجع كلمة السر.'**
+  /// **'ولا يهمك، اكتب الإيميل المرتبط بحسابك وهنبعتلك كود لاسترجاع كلمة السر.'**
   String get recoverySubtitle;
 
   /// No description provided for @sendRecoveryCode.
@@ -1951,6 +1951,60 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'مفيش تحديثات لسه.'**
   String get donationNoUpdates;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل'**
+  String get emailLabel;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'name@example.com'**
+  String get emailHint;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب إيميل صحيح'**
+  String get invalidEmail;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد كلمة المرور الجديدة'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @passwordsMismatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمتين المرور مش زي بعض'**
+  String get passwordsMismatch;
+
+  /// No description provided for @invalidResetCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكود لازم يكون 6 أرقام'**
+  String get invalidResetCode;
+
+  /// No description provided for @resetCodeSentGeneric.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو الإيميل ده مسجّل عندنا، هيوصلك كود من 6 أرقام. اكتبه هنا مع كلمة المرور الجديدة.'**
+  String get resetCodeSentGeneric;
+
+  /// No description provided for @resendCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة إرسال الكود'**
+  String get resendCode;
+
+  /// No description provided for @resendCodeIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الإرسال بعد {seconds} ثانية'**
+  String resendCodeIn(int seconds);
 }
 
 class _AppLocalizationsDelegate

@@ -82,9 +82,9 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 
-  Future<void> requestPasswordReset(String phone) async {
+  Future<void> requestPasswordReset(String email) async {
     emit(const AuthState(status: AuthStatus.loading));
-    final result = await requestReset(phone);
+    final result = await requestReset(email);
     if (isClosed) return;
     result.fold(
       (f) => emit(AuthState(status: AuthStatus.failure, failure: f)),
@@ -92,10 +92,10 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
-  Future<void> resetPassword(String phone, String code, String password) async {
+  Future<void> resetPassword(String email, String code, String password) async {
     emit(const AuthState(status: AuthStatus.loading));
     final result = await resetPasswordUseCase(
-      ResetPasswordParams(phone, code, password),
+      ResetPasswordParams(email, code, password),
     );
     if (isClosed) return;
     result.fold(

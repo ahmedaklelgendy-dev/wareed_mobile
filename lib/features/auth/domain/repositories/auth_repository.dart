@@ -13,11 +13,11 @@ abstract interface class AuthRepository {
   /// Restores a saved session. `Right(null)` means no valid session.
   Future<Either<Failure, AuthUser?>> restore();
   Future<Either<Failure, Unit>> logout();
-  Future<Either<Failure, Unit>> requestPasswordReset(String phone);
+  Future<Either<Failure, Unit>> requestPasswordReset(String email);
   Future<Either<Failure, Unit>> resetPassword(
-    String phone,
+    String email,
     String code,
-    String newPassword,
+    String password,
   );
 
   /// Fires when the server says the saved session is no longer valid.

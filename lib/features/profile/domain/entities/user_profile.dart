@@ -20,9 +20,13 @@ class UserProfile extends Equatable {
     this.lastDonationAt,
     this.nextDonationAt,
     this.avatarUrl,
+    this.email,
   });
   final int id, donationsCount, unreadNotifications;
   final String name, phone, bloodType;
+
+  /// Null for guests and accounts created before email was required.
+  final String? email;
   final bool isAvailable, notificationsEnabled;
   final String? governorateId, districtId, avatarUrl;
   final LocalizedName? governorate, district;
@@ -74,6 +78,7 @@ class UserProfile extends Equatable {
     lastDonationAt,
     nextDonationAt,
     avatarUrl,
+    email,
   ];
 }
 

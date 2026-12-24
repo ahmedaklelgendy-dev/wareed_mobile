@@ -19,6 +19,7 @@ class UserProfileModel extends UserProfile {
     super.lastDonationAt,
     super.nextDonationAt,
     super.avatarUrl,
+    super.email,
   });
 
   factory UserProfileModel.fromJson(Map<String, dynamic> j) => UserProfileModel(
@@ -42,6 +43,7 @@ class UserProfileModel extends UserProfile {
         ? null
         : DateTime.tryParse(j['nextDonationAt'] as String), 
     avatarUrl: j['avatarUrl'] as String?,
+    email: j['email'] as String?,
   );
 }
 

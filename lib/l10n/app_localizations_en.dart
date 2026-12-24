@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoverySubtitle =>
-      'Enter the mobile number linked to your account to recover your password.';
+      'Enter the email linked to your account and we will send you a recovery code.';
 
   @override
   String get sendRecoveryCode => 'Send recovery code';
@@ -1092,4 +1092,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get donationNoUpdates => 'No updates yet.';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get emailHint => 'name@example.com';
+
+  @override
+  String get invalidEmail => 'Enter a valid email';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm new password';
+
+  @override
+  String get passwordsMismatch => 'Passwords do not match';
+
+  @override
+  String get invalidResetCode => 'The code must be 6 digits';
+
+  @override
+  String get resetCodeSentGeneric =>
+      'If this email is registered with us, a 6-digit code is on its way. Enter it here with your new password.';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String resendCodeIn(int seconds) {
+    return 'Resend in ${seconds}s';
+  }
 }

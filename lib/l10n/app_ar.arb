@@ -24,7 +24,7 @@
   "yourBloodType": "فصيلة دمك",
   "chooseBloodType": "اختار فصيلة دمك.",
   "governorateLabel": "المحافظة",
-  "recoverySubtitle": "ولا يهمك، اكتب رقم الموبايل المرتبط بحسابك علشان تسترجع كلمة السر.",
+  "recoverySubtitle": "ولا يهمك، اكتب الإيميل المرتبط بحسابك وهنبعتلك كود لاسترجاع كلمة السر.",
   "sendRecoveryCode": "إرسال كود الاسترجاع",
   "rememberPassword": "افتكرت كلمة السر؟",
   "invalidPhone": "اكتب رقم موبايل مصري صحيح",
@@ -406,5 +406,15 @@
   "donationStory": "القصة",
   "donationReport": "التقرير الطبي",
   "donationUpdates": "الأخبار والتحديثات",
-  "donationNoUpdates": "مفيش تحديثات لسه."
+  "donationNoUpdates": "مفيش تحديثات لسه.",
+  "emailLabel": "الإيميل",
+  "emailHint": "name@example.com",
+  "invalidEmail": "اكتب إيميل صحيح",
+  "confirmPasswordLabel": "تأكيد كلمة المرور الجديدة",
+  "passwordsMismatch": "كلمتين المرور مش زي بعض",
+  "invalidResetCode": "الكود لازم يكون 6 أرقام",
+  "resetCodeSentGeneric": "لو الإيميل ده مسجّل عندنا، هيوصلك كود من 6 أرقام. اكتبه هنا مع كلمة المرور الجديدة.",
+  "resendCode": "إعادة إرسال الكود",
+  "resendCodeIn": "إعادة الإرسال بعد {seconds} ثانية",
+  "@resendCodeIn": {"placeholders": {"seconds": {"type": "int"}}}
 }

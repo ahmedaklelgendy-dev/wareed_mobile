@@ -84,7 +84,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recoverySubtitle =>
-      'ولا يهمك، اكتب رقم الموبايل المرتبط بحسابك علشان تسترجع كلمة السر.';
+      'ولا يهمك، اكتب الإيميل المرتبط بحسابك وهنبعتلك كود لاسترجاع كلمة السر.';
 
   @override
   String get sendRecoveryCode => 'إرسال كود الاسترجاع';
@@ -1096,4 +1096,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get donationNoUpdates => 'مفيش تحديثات لسه.';
+
+  @override
+  String get emailLabel => 'الإيميل';
+
+  @override
+  String get emailHint => 'name@example.com';
+
+  @override
+  String get invalidEmail => 'اكتب إيميل صحيح';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get passwordsMismatch => 'كلمتين المرور مش زي بعض';
+
+  @override
+  String get invalidResetCode => 'الكود لازم يكون 6 أرقام';
+
+  @override
+  String get resetCodeSentGeneric =>
+      'لو الإيميل ده مسجّل عندنا، هيوصلك كود من 6 أرقام. اكتبه هنا مع كلمة المرور الجديدة.';
+
+  @override
+  String get resendCode => 'إعادة إرسال الكود';
+
+  @override
+  String resendCodeIn(int seconds) {
+    return 'إعادة الإرسال بعد $seconds ثانية';
+  }
 }

@@ -44,13 +44,13 @@ class RequestPasswordReset implements UseCase<Unit, String> {
   RequestPasswordReset(this.repository);
   final AuthRepository repository;
   @override
-  Future<Either<Failure, Unit>> call(String phone) =>
-      repository.requestPasswordReset(phone);
+  Future<Either<Failure, Unit>> call(String email) =>
+      repository.requestPasswordReset(email);
 }
 
 class ResetPasswordParams {
-  const ResetPasswordParams(this.phone, this.code, this.newPassword);
-  final String phone, code, newPassword;
+  const ResetPasswordParams(this.email, this.code, this.password);
+  final String email, code, password;
 }
 
 class ResetPassword implements UseCase<Unit, ResetPasswordParams> {
@@ -58,5 +58,5 @@ class ResetPassword implements UseCase<Unit, ResetPasswordParams> {
   final AuthRepository repository;
   @override
   Future<Either<Failure, Unit>> call(ResetPasswordParams p) =>
-      repository.resetPassword(p.phone, p.code, p.newPassword);
+      repository.resetPassword(p.email, p.code, p.password);
 }

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,18 +32,45 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _governorateId, _districtId;
   String? _localError;
   bool _codeStep = false;
+  bool _confirmHidden = true;
+  int _resendIn = 0;
+  Timer? _resendTimer;
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   final _code = TextEditingController();
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     _code.dispose();
     super.dispose();
+  }
+
+  void _startResendCooldown() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 60);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _resendIn <= 1) {
+        timer.cancel();
+        if (mounted) setState(() => _resendIn = 0);
+        return;
+      }
+      setState(() => _resendIn--);
+    });
+  }
+
+  void _resend() {
+    if (_resendIn > 0) return;
+    setState(() => _localError = null);
+    context.read<AuthCubit>().requestPasswordReset(_email.text.trim());
   }
 
   bool get _login => widget.mode == AuthMode.login;
@@ -56,6 +86,27 @@ class _AuthScreenState extends State<AuthScreen> {
 
   String? _passwordRule(String? v, AppLocalizations t) =>
       (v == null || v.length < 8) ? t.errWeakPassword : null;
+
+  static final _emailPattern = RegExp(
+    r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+  );
+
+  String? _emailRule(String? v, AppLocalizations t) {
+    final value = v?.trim() ?? '';
+    if (value.isEmpty) return t.fieldRequired;
+    return _emailPattern.hasMatch(value) ? null : t.invalidEmail;
+  }
+
+  String? _codeRule(String? v, AppLocalizations t) =>
+      RegExp(r'^\d{6}$').hasMatch(v?.trim() ?? '')
+      ? null
+      : t.invalidResetCode;
+
+  String? _confirmRule(String? v, AppLocalizations t) {
+    final weak = _passwordRule(v, t);
+    if (weak != null) return weak;
+    return v == _password.text ? null : t.passwordsMismatch;
+  }
 
   void _submit() {
     final t = AppLocalizations.of(context)!;
@@ -78,6 +129,7 @@ class _AuthScreenState extends State<AuthScreen> {
         RegisterData(
           name: _name.text.trim(),
           phone: phone,
+          email: _email.text.trim(),
           password: _password.text,
           bloodType: _bloodType!,
           governorateId: _governorateId,
@@ -85,9 +137,13 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       );
     } else if (_codeStep) {
-      auth.resetPassword(phone, _code.text.trim(), _password.text);
+      auth.resetPassword(
+        _email.text.trim(),
+        _code.text.trim(),
+        _password.text,
+      );
     } else {
-      auth.requestPasswordReset(phone);
+      auth.requestPasswordReset(_email.text.trim());
     }
   }
 
@@ -96,7 +152,9 @@ class _AuthScreenState extends State<AuthScreen> {
     listener: (context, state) {
       if (widget.mode != AuthMode.recovery) return;
       if (state.status == AuthStatus.resetCodeRequested) {
+        // Generic copy: never reveals whether the email has an account.
         setState(() => _codeStep = true);
+        _startResendCooldown();
       } else if (state.status == AuthStatus.resetDone) {
         final t = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context)
@@ -219,8 +277,25 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               const SizedBox(height: 18),
                             ],
-                            _label(t.mobileNumber),
-                            Directionality(
+                            if (_register ||
+                                widget.mode == AuthMode.recovery) ...[
+                              _label(t.emailLabel),
+                              Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: _field(
+                                  controller: _email,
+                                  readOnly: _codeStep,
+                                  validator: (v) => _emailRule(v, t),
+                                  hint: t.emailHint,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const [AutofillHints.email],
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                            ],
+                            if (widget.mode != AuthMode.recovery) ...[
+                              _label(t.mobileNumber),
+                              Directionality(
                               textDirection: TextDirection.ltr,
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,11 +334,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                                 ],
                               ),
-                            ),
+                              ),
+                            ],
                             if (_codeStep) ...[
-                              const SizedBox(height: 8),
                               Text(
-                                t.resetCodeHint,
+                                t.resetCodeSentGeneric,
                                 style: const TextStyle(
                                   color: AppColors.muted,
                                   fontSize: 13,
@@ -272,11 +347,21 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               const SizedBox(height: 12),
                               _label(t.resetCodeLabel),
-                              _field(
-                                controller: _code,
-                                validator: (v) => _required(v, t),
-                                keyboardType: TextInputType.number,
-                                hint: '123456',
+                              Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: _field(
+                                  controller: _code,
+                                  validator: (v) => _codeRule(v, t),
+                                  keyboardType: TextInputType.number,
+                                  hint: '123456',
+                                  autofillHints: const [
+                                    AutofillHints.oneTimeCode,
+                                  ],
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(6),
+                                  ],
+                                ),
                               ),
                             ],
                             if (_login || _register || _codeStep) ...[
@@ -294,7 +379,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 hint: '••••••••',
                                 obscure: _hidden,
                                 autofillHints: [
-                                  _register
+                                  (_register || _codeStep)
                                       ? AutofillHints.newPassword
                                       : AutofillHints.password,
                                 ],
@@ -310,6 +395,51 @@ class _AuthScreenState extends State<AuthScreen> {
                                         : Icons.visibility_outlined,
                                     size: 19,
                                     color: AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (_codeStep) ...[
+                              const SizedBox(height: 18),
+                              _label(t.confirmPasswordLabel),
+                              _field(
+                                controller: _confirmPassword,
+                                validator: (v) => _confirmRule(v, t),
+                                hint: '••••••••',
+                                obscure: _confirmHidden,
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                suffix: IconButton(
+                                  tooltip: _confirmHidden
+                                      ? t.showPassword
+                                      : t.hidePassword,
+                                  onPressed: () => setState(
+                                    () => _confirmHidden = !_confirmHidden,
+                                  ),
+                                  icon: Icon(
+                                    _confirmHidden
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    size: 19,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton(
+                                  // No-op (not null) while cooling down or
+                                  // loading, so the link keeps its color.
+                                  onPressed: (_resendIn > 0 || loading)
+                                      ? () {}
+                                      : _resend,
+                                  child: Text(
+                                    _resendIn > 0
+                                        ? t.resendCodeIn(_resendIn)
+                                        : t.resendCode,
+                                    style: _linkStyle,
                                   ),
                                 ),
                               ),
@@ -488,6 +618,7 @@ class _AuthScreenState extends State<AuthScreen> {
     TextEditingController? controller,
     String? Function(String?)? validator,
     bool readOnly = false,
+    List<TextInputFormatter>? inputFormatters,
   }) => TextFormField(
     controller: controller,
     validator: validator,
@@ -495,6 +626,7 @@ class _AuthScreenState extends State<AuthScreen> {
     obscureText: obscure,
     keyboardType: keyboardType,
     autofillHints: autofillHints,
+    inputFormatters: inputFormatters,
     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
     decoration: InputDecoration(
       hintText: hint,

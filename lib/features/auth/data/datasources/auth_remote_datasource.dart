@@ -28,6 +28,7 @@ class AuthRemoteDataSource {
       body: {
         'name': d.name,
         'phone': d.phone,
+        'email': d.email,
         'password': d.password,
         'bloodType': d.bloodType,
         if (d.governorateId != null) 'governorateId': d.governorateId,
@@ -68,12 +69,13 @@ class AuthRemoteDataSource {
 
   Future<void> logout() => tokens.clear();
 
-  Future<void> requestPasswordReset(String phone) =>
-      api.post(ApiConstants.forgotPassword, body: {'phone': phone});
+  /// Generic success whether or not the email has an account.
+  Future<void> requestPasswordReset(String email) =>
+      api.post(ApiConstants.forgotPassword, body: {'email': email});
 
-  Future<void> resetPassword(String phone, String code, String password) =>
+  Future<void> resetPassword(String email, String code, String password) =>
       api.post(
         ApiConstants.resetPassword,
-        body: {'phone': phone, 'code': code, 'newPassword': password},
+        body: {'email': email, 'code': code, 'password': password},
       );
 }

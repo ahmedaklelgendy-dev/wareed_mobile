@@ -24,7 +24,7 @@
   "yourBloodType": "Your blood type",
   "chooseBloodType": "Choose your blood type.",
   "governorateLabel": "Governorate",
-  "recoverySubtitle": "Enter the mobile number linked to your account to recover your password.",
+  "recoverySubtitle": "Enter the email linked to your account and we will send you a recovery code.",
   "sendRecoveryCode": "Send recovery code",
   "rememberPassword": "Remember your password?",
   "invalidPhone": "Enter a valid Egyptian mobile number",
@@ -320,5 +320,15 @@
   "donationStory": "Story",
   "donationReport": "Medical report",
   "donationUpdates": "News and updates",
-  "donationNoUpdates": "No updates yet."
+  "donationNoUpdates": "No updates yet.",
+  "emailLabel": "Email",
+  "emailHint": "name@example.com",
+  "invalidEmail": "Enter a valid email",
+  "confirmPasswordLabel": "Confirm new password",
+  "passwordsMismatch": "Passwords do not match",
+  "invalidResetCode": "The code must be 6 digits",
+  "resetCodeSentGeneric": "If this email is registered with us, a 6-digit code is on its way. Enter it here with your new password.",
+  "resendCode": "Resend code",
+  "resendCodeIn": "Resend in {seconds}s",
+  "@resendCodeIn": {"placeholders": {"seconds": {"type": "int"}}}
 }
