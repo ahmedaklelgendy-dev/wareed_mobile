@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../di/injection.dart';
 import '../network/api_checker.dart';
+import '../widgets/app_top_bar.dart';
 import '../widgets/guest_gate.dart';
 import '../../features/blood_request/presentation/cubit/blood_request_cubit.dart';
 
@@ -228,12 +229,7 @@ GoRouter createRouter(
       builder: (context, state) {
         final isAr = Localizations.localeOf(context).languageCode == 'ar';
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              isAr ? 'التبرعات' : 'Donations',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-          ),
+          appBar: AppTopBar(title: isAr ? 'التبرعات' : 'Donations'),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 512),

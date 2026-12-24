@@ -9,6 +9,7 @@ import '../../../../core/constants/blood_types.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/app_loader.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
@@ -200,22 +201,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  IconButton.filledTonal(
-                                    tooltip: MaterialLocalizations.of(context)
-                                        .backButtonTooltip,
+                                  AppBackButton(
                                     onPressed: () {
                                       context.read<AuthCubit>().clearStatus();
                                       context.go('/auth');
                                     },
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: AppColors.ink,
-                                      side: const BorderSide(
-                                        color: AppColors.border,
-                                      ),
-                                      fixedSize: const Size(44, 44),
-                                    ),
-                                    icon: const BackButtonIcon(),
                                   ),
                                 ],
                               ),

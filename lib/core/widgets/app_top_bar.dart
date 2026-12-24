@@ -5,6 +5,33 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'app_icon.dart';
 
+/// The one back button for the whole app: same icon, size and tap target
+/// everywhere (app bars, custom headers, sheets that navigate back).
+/// [color] only changes for dark/image backgrounds; default is ink.
+class AppBackButton extends StatelessWidget {
+  const AppBackButton({super.key, this.onPressed, this.color});
+
+  /// Defaults to popping the current route.
+  final VoidCallback? onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
+      icon: Transform.flip(
+        flipX: Directionality.of(context) == TextDirection.ltr,
+        child: AppIcon(
+          AppIcons.arrowBackRtl,
+          color: color ?? AppColors.ink,
+          size: 20,
+        ),
+      ),
+    );
+  }
+}
+
 /// The one app bar for every screen: same height, background, title style
 /// and back button everywhere. Screens pass only their title, actions and
 /// (when needed) a bottom tab bar; styling lives here, not per screen.
@@ -63,20 +90,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       leading:
           leading ??
-          (showBack
-              ? IconButton(
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                  icon: Transform.flip(
-                    flipX: Directionality.of(context) == TextDirection.ltr,
-                    child: const AppIcon(
-                      AppIcons.arrowBackRtl,
-                      color: AppColors.ink,
-                      size: 20,
-                    ),
-                  ),
-                )
-              : null),
+          (showBack ? AppBackButton(onPressed: onBack) : null),
       title: title == null
           ? null
           : Text(
