@@ -73,7 +73,11 @@ class PreviewPage extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 512),
         child: onRefresh == null
             ? list
-            : RefreshIndicator(onRefresh: onRefresh!, child: list),
+            : RefreshIndicator(
+                color: AppColors.red,
+                onRefresh: onRefresh!,
+                child: list,
+              ),
       ),
     );
   }

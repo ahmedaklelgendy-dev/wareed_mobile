@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../cubit/donation_details_cubit.dart';
 
@@ -99,12 +100,9 @@ class _DonationReceiptUploadState extends State<DonationReceiptUpload> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           key: const Key('upload-receipt'),
-          onPressed: _busy ? null : _pick,
+          onPressed: _busy ? () {} : _pick,
           icon: _busy
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const AppLoader(size: 18)
               : const Icon(Icons.add_photo_alternate_outlined),
           label: Text(_busy ? t.donationReceiptUploading : t.donationReceiptUpload),
         ),

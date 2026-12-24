@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/blood_types.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../cubit/auth_cubit.dart';
@@ -408,14 +409,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                   : _codeStep
                                   ? t.resetPasswordAction
                                   : t.sendRecoveryCode,
-                              loading ? null : _submit,
+                              loading ? () {} : _submit,
                               loading: loading,
                             ),
                             if (_login) ...[
                               const SizedBox(height: 10),
                               _button(
                                 t.continueGuest,
-                                loading ? null : _guest,
+                                loading ? () {} : _guest,
                                 outlined: true,
                               ),
                             ],
@@ -514,11 +515,7 @@ class _AuthScreenState extends State<AuthScreen> {
     bool loading = false,
   }) {
     final text = loading
-        ? const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          )
+        ? const AppLoader(size: 18, color: Colors.white)
         : Text(
             label,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),

@@ -72,7 +72,7 @@ class _NewPostPageState extends State<NewPostPage> {
                   PrimaryButton(
                     label: t.newPostPublish,
                     onPressed: busy
-                        ? null
+                        ? () {}
                         : () {
                             if (_text.text.trim().isEmpty) {
                               _snack(t.newPostEmpty);

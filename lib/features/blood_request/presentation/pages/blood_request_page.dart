@@ -665,7 +665,7 @@ class _BloodRequestPageState extends State<BloodRequestPage> {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: submitting ? null : _review,
+                      onPressed: submitting ? () {} : _review,
                       child: Text(
                         submitting ? t.loading : t.reviewRequestTitle,
                         style: const TextStyle(

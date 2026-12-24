@@ -82,8 +82,30 @@ String? authRedirect(AuthState auth, String path) {
   return null;
 }
 
-GoRouter createRouter(AuthCubit auth, RouterRefresh refresh) => GoRouter(
+/// A SnackBar must never sit on top of a bottom sheet: when a sheet
+/// opens, drop any visible/queued snackbars. (In release the faster
+/// timing made queued snackbars pop over sheets; debug hid it.)
+class ClearSnackBarsOnSheetObserver extends NavigatorObserver {
+  ClearSnackBarsOnSheetObserver(this.messengerKey);
+
+  final GlobalKey<ScaffoldMessengerState> messengerKey;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    if (route is ModalBottomSheetRoute) {
+      messengerKey.currentState?.clearSnackBars();
+    }
+  }
+}
+
+GoRouter createRouter(
+  AuthCubit auth,
+  RouterRefresh refresh, {
+  List<NavigatorObserver> observers = const [],
+}) => GoRouter(
   navigatorKey: ApiChecker.navigatorKey(),
+  observers: observers,
   initialLocation: '/splash',
   refreshListenable: refresh,
   redirect: (context, state) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/feedback_state.dart';
@@ -36,6 +37,7 @@ class DonationsTab extends StatelessWidget {
       );
     }
     return RefreshIndicator(
+      color: AppColors.red,
       onRefresh: () => context.read<DonationsCubit>().load(),
       child: s.items.isEmpty
           ? ListView(

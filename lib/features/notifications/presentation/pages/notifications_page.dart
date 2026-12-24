@@ -82,6 +82,7 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                 )
               : s.items.isEmpty
               ? RefreshIndicator(
+                  color: AppColors.red,
                   onRefresh: () => context.read<NotificationsCubit>().load(),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -116,6 +117,7 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                   ),
                 )
               : RefreshIndicator(
+                  color: AppColors.red,
                   onRefresh: () => context.read<NotificationsCubit>().load(),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -329,7 +331,7 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
                               TextButton(
                                 key: const Key('notifications-load-more'),
                                 onPressed: s.loadingMore
-                                    ? null
+                                    ? () {}
                                     : () => context
                                           .read<NotificationsCubit>()
                                           .loadMore(),

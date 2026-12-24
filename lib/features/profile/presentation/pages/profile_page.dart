@@ -14,6 +14,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/preview_ui.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -235,13 +236,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             clipBehavior: Clip.antiAlias,
                             child: _uploadingAvatar
                                 ? const Center(
-                                    child: SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.red,
-                                      ),
-                                    ),
+                                    child: AppLoader(size: 18),
                                   )
                                 : profile.resolvedAvatarUrl(ApiConstants.baseUrl) !=
                                       null

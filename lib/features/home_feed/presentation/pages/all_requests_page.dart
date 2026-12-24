@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/utils/share_service.dart';
@@ -29,6 +30,7 @@ class AllRequestsPage extends StatefulWidget {
 class _AllRequestsPageState extends State<AllRequestsPage> {
   late final FeedCubit _feed;
   late final FeedQuery _homeQuery;
+  bool _donating = false;
 
   /// All requests in ALL governorates, unfiltered. Home's query (with the
   /// chosen governorate) is restored on the way back so Home does not
@@ -58,6 +60,23 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
           .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _donate(BloodRequest r) async {
+    if (_donating) return;
+    _donating = true;
+    try {
+      await _donateOnce(r);
+    } finally {
+      _donating = false;
+    }
+  }
+
+  Future<void> _donateOnce(BloodRequest r) async {
+    if (r.isMine || r.myPledge == PledgeStatus.donated) return;
+    final needsPledge =
+        r.myPledge == null || r.myPledge == PledgeStatus.cancelled;
+    if (needsPledge &&
+        !(context.read<ProfileCubit>().state.profile?.isAvailable ?? true)) {
+      return;
+    }
     final feed = context.read<FeedCubit>();
     var current = r;
     if (r.myPledge == null || r.myPledge == PledgeStatus.cancelled) {
@@ -169,6 +188,7 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
           child: RefreshIndicator(
+            color: AppColors.red,
             onRefresh: () async => _loadAll(), 
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -215,7 +235,7 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
                     Center(
                       child: TextButton(
                         onPressed: feed.loadingMore
-                            ? null
+                            ? () {}
                             : () => context.read<FeedCubit>().loadMore(),
                         child: Text(t.loadMore),
                       ),

@@ -15,6 +15,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -222,6 +223,7 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
           child: RefreshIndicator(
+            color: AppColors.red,
             onRefresh: () => _load(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -458,7 +460,7 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
                               ),
                               TextButton(
                                 onPressed: _updating != null
-                                    ? null
+                                    ? () {}
                                     : () => _details(item),
                                 style: TextButton.styleFrom(
                                   minimumSize: const Size(0, 36),
@@ -475,12 +477,7 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
                                   ),
                                 ),
                                 child: _updating == item.request.id
-                                    ? const SizedBox.square(
-                                        dimension: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
+                                    ? const AppLoader(size: 18)
                                     : Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [

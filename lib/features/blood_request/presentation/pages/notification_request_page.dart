@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/widgets/animated_reveal.dart';
@@ -38,6 +39,18 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
   );
 
   Future<void> _donate(BloodRequest request) async {
+    if (_busy || request.isMine ||
+        request.myPledge == PledgeStatus.donated) {
+      return;
+    }
+    // Same availability gating as the feed cards: no new pledge while
+    // unavailable; an existing pledge may still be reported/cancelled.
+    final needsPledge = request.myPledge == null ||
+        request.myPledge == PledgeStatus.cancelled;
+    if (needsPledge &&
+        !(context.read<ProfileCubit>().state.profile?.isAvailable ?? true)) {
+      return;
+    }
     setState(() => _busy = true);
     final feed = context.read<FeedCubit>();
     var current = request;
@@ -108,6 +121,7 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
+    final profile = context.watch<ProfileCubit>().state.profile;
     return Scaffold(
       appBar: AppTopBar(title: t.requestDetails),
       body: SafeArea(
@@ -145,6 +159,7 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
               );
             }
             return RefreshIndicator(
+              color: AppColors.red,
               onRefresh: () async {
                 final refreshed = _load();
                 setState(() => _request = refreshed);
@@ -197,7 +212,12 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
                       request.myPledge != PledgeStatus.donated) ...[
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _busy ? null : () => _donate(request),
+                      onPressed:
+                          _busy ||
+                              (request.myPledge != PledgeStatus.onTheWay &&
+                                  !(profile?.isAvailable ?? true))
+                          ? null
+                          : () => _donate(request),
                       child: Text(
                         request.myPledge == PledgeStatus.onTheWay
                             ? t.viewPledge

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
@@ -130,13 +131,7 @@ class DonationReadinessCard extends StatelessWidget {
                 height: 26,
                 child: loading
                     ? const Center(
-                        child: SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        ),
+                        child: AppLoader(size: 18, color: Colors.white),
                       )
                     : Transform.scale(
                         scale: 0.85,

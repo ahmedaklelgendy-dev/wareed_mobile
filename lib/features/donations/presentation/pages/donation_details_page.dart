@@ -109,12 +109,21 @@ class DonationDetailsPage extends StatelessWidget {
 
 /// كل بيانات الدفع/التحويل في مكان واحد: وسيلة الدفع، اسم الحساب،
 /// الرقم مع نسخ، وملاحظة إن الدفع مش بيعدّي على السيرفر.
-class DonationTransferDetails extends StatelessWidget {
+class DonationTransferDetails extends StatefulWidget {
   const DonationTransferDetails({super.key, required this.donation});
   final DonationCase donation;
 
   @override
+  State<DonationTransferDetails> createState() =>
+      _DonationTransferDetailsState();
+}
+
+class _DonationTransferDetailsState extends State<DonationTransferDetails> {
+  bool _copied = false;
+
+  @override
   Widget build(BuildContext context) {
+    final donation = widget.donation;
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
     final type = donation.transferTypeName(lang);
@@ -205,15 +214,20 @@ class DonationTransferDetails extends StatelessWidget {
                     await Clipboard.setData(
                       ClipboardData(text: donation.transferNumber!),
                     );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(t.donationCopied)));
-                    }
+                    // Inline confirmation: a SnackBar would sit on top of
+                    // the transfer bottom sheet.
+                    if (!mounted) return;
+                    setState(() => _copied = true);
+                    Future<void>.delayed(const Duration(seconds: 2), () {
+                      if (mounted) setState(() => _copied = false);
+                    });
                   },
-                  icon: const Icon(Icons.copy_rounded, size: 15),
+                  icon: Icon(
+                    _copied ? Icons.check_rounded : Icons.copy_rounded,
+                    size: 15,
+                  ),
                   label: Text(
-                    t.donationCopy,
+                    _copied ? t.donationCopied : t.donationCopy,
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,

@@ -47,6 +47,7 @@ class _HospitalsPageState extends State<HospitalsPage> {
   String? _selectedDistrictId;
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _donating = false;
 
   @override
   void initState() {
@@ -208,6 +209,25 @@ class _HospitalsPageState extends State<HospitalsPage> {
   }
 
   Future<void> _donate(BloodRequest r) async {
+    if (_donating) return;
+    _donating = true;
+    try {
+      await _donateOnce(r);
+    } finally {
+      _donating = false;
+    }
+  }
+
+  Future<void> _donateOnce(BloodRequest r) async {
+    // The urgent card's Call button falls through to here when there is
+    // no phone to dial, so re-check the card's gating (see Home).
+    if (r.isMine || r.myPledge == PledgeStatus.donated) return;
+    final needsPledge =
+        r.myPledge == null || r.myPledge == PledgeStatus.cancelled;
+    if (needsPledge &&
+        !(context.read<ProfileCubit>().state.profile?.isAvailable ?? true)) {
+      return;
+    }
     final feed = context.read<FeedCubit>();
     var current = r;
     if (r.myPledge == null || r.myPledge == PledgeStatus.cancelled) {
@@ -780,6 +800,7 @@ class _HospitalsPageState extends State<HospitalsPage> {
     }
 
     return RefreshIndicator(
+      color: AppColors.red,
       onRefresh: () async {
         if (_selectedGovId != null) {
           await context.read<HospitalListCubit>().load(_selectedGovId);

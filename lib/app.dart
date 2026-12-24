@@ -47,7 +47,12 @@ class _DamyAppState extends State<DamyApp> {
 
   late final AuthCubit _auth = getIt<AuthCubit>();
   late final RouterRefresh _refresh = RouterRefresh(_auth.stream);
-  late final GoRouter _router = createRouter(_auth, _refresh);
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late final GoRouter _router = createRouter(
+    _auth,
+    _refresh,
+    observers: [ClearSnackBarsOnSheetObserver(_messengerKey)],
+  );
 
   @override
   void initState() {
@@ -154,6 +159,7 @@ class _DamyAppState extends State<DamyApp> {
       },
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messengerKey,
         routerConfig: _router,
         builder: (context, child) => ApiCheckerWidget(
           isActive: ApiChecker.isActive,

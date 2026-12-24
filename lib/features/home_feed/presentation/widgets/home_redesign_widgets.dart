@@ -326,9 +326,11 @@ class HomeQuickActionsRow extends StatelessWidget {
     required this.onDonate,
     required this.onHospitals,
     required this.onPosts,
+    this.requestBloodKey,
   });
 
   final VoidCallback onRequestBlood;
+  final Key? requestBloodKey;
   final VoidCallback onDonate;
   final VoidCallback onHospitals;
   final VoidCallback onPosts;
@@ -340,6 +342,7 @@ class HomeQuickActionsRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _ActionTile(
+          key: requestBloodKey,
           label: lang == 'ar' ? 'اطلب دم' : 'Request',
           primary: true,
           onTap: onRequestBlood,
@@ -383,6 +386,7 @@ class HomeQuickActionsRow extends StatelessWidget {
 
 class _ActionTile extends StatelessWidget {
   const _ActionTile({
+    super.key,
     required this.label,
     required this.icon,
     required this.onTap,

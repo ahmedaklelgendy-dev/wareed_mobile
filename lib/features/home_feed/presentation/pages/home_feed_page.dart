@@ -54,6 +54,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   static String? _sessionGovernorateName;
   static String? _sessionDistrictName;
   static String? _lastAuthKey;
+  static int _sessionGeneration = 0;
   String? get _chosenGovernorateId => _sessionGovernorateId;
   set _chosenGovernorateId(String? v) => _sessionGovernorateId = v;
   String? get _chosenGovernorateName => _sessionGovernorateName;
@@ -63,11 +64,17 @@ class _HomeFeedPageState extends State<HomeFeedPage>
 
   /// Guest spotlight: the whole screen dims except the location row.
   final GlobalKey _locationRowKey = GlobalKey();
+  final GlobalKey _requestBloodKey = GlobalKey();
+  static bool _requestSpotlightDone = false;
+  static bool _areaSpotlightDone = false;
+  String _spotlightKind = 'area';
+  int _spotlightRetries = 0;
   OverlayEntry? _guestSpotlight;
   Rect? _spotlightHole;
   bool _spotlightDismissed = false;
   bool _spotlightScheduled = false;
   bool _updatingAvailability = false;
+  bool _donating = false;
 
   Future<void> _setAvailability(bool value) async {
     if (_updatingAvailability) return;
@@ -644,7 +651,19 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       if (mounted) getIt<PushRegistrar>().onSignedIn();
     });
     _prefetchLocationIfPermitted();
-    context.read<ProfileCubit>().load(reuseExisting: true);
+    context.read<ProfileCubit>().load(reuseExisting: true).then((_) {
+      if (!mounted) return;
+      // Registered users: home follows the governorate saved in profile.
+      final govId = context
+          .read<ProfileCubit>()
+          .state
+          .profile
+          ?.governorateId;
+      final query = context.read<FeedCubit>().state.query;
+      if (govId != null && govId.isNotEmpty && query.governorateId == null) {
+        _applyQuery(governorateId: govId);
+      }
+    });
     _restoreChosenAreaName();
     final query = context.read<FeedCubit>().state.query;
     context.read<FeedCubit>().load(query); 
@@ -661,6 +680,28 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   }
 
   Future<void> _donate(BloodRequest r) async {
+    if (_donating) return;
+    _donating = true;
+    try {
+      await _donateOnce(r);
+    } finally {
+      _donating = false;
+    }
+  }
+
+  Future<void> _donateOnce(BloodRequest r) async {
+    // The urgent card's Call button falls through to here when there is
+    // no phone to dial, so re-check the card's gating: never re-open the
+    // sheet for an already-donated (or own) request, and never start a
+    // new pledge while unavailable. An existing pledge may still be
+    // reported/cancelled while unavailable.
+    if (r.isMine || r.myPledge == PledgeStatus.donated) return;
+    final needsPledge =
+        r.myPledge == null || r.myPledge == PledgeStatus.cancelled;
+    if (needsPledge &&
+        !(context.read<ProfileCubit>().state.profile?.isAvailable ?? true)) {
+      return;
+    }
     final feed = context.read<FeedCubit>();
     var current = r;
     if (r.myPledge == null || r.myPledge == PledgeStatus.cancelled) {
@@ -788,6 +829,15 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   static const _areaStorage = FlutterSecureStorage();
 
   Future<void> _restoreChosenAreaName() async {
+    final generation = _sessionGeneration;
+    try {
+      final done = await _areaStorage.read(key: 'spotlight_request_done');
+      if (generation != _sessionGeneration) return;
+      if (done == '1') _requestSpotlightDone = true;
+      final areaDone = await _areaStorage.read(key: 'spotlight_area_done');
+      if (generation != _sessionGeneration) return;
+      if (areaDone == '1') _areaSpotlightDone = true;
+    } catch (_) {}
     if (_chosenGovernorateName != null) return;
     // Guest area is kept on the device (the backend blocks guest profile
     // edits); logout wipes secure storage, so it clears with the session.
@@ -856,41 +906,89 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     return Rect.fromLTWH(left - 6, top + 1, rowWidth + 12, 28); 
   }
 
+  Rect? _requestBloodHole() {
+    final box =
+        _requestBloodKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return (box.localToGlobal(Offset.zero) & box.size)
+        .inflate(4)
+        .translate(0, -40); 
+  }
+
   void _maybeShowGuestSpotlight() {
-    if (!mounted || _spotlightDismissed || _spotlightScheduled) return;
+    if (!mounted || _spotlightScheduled) return;
     if (_guestSpotlight != null) {
-      // Keep the hole glued to the location row (layout/hot-reload shifts).
-      final hole = _locationHole();
+      // Keep the hole glued to its target (layout/hot-reload shifts).
+      final hole = _spotlightKind == 'request'
+          ? _requestBloodHole()
+          : _locationHole();
       if (hole != null && hole != _spotlightHole) {
         _spotlightHole = hole;
         _guestSpotlight!.markNeedsBuild();
       }
       return;
     } 
-    // Wait for the header reveal animation to settle so the hole lands
-    // exactly on the location row.
+    // Wait for the header reveal animation and the saved area/profile to
+    // load, so the spotlight never flashes for users who already picked
+    // an area.
     _spotlightScheduled = true;
-    Future<void>.delayed(const Duration(milliseconds: 450), () {
+    Future<void>.delayed(const Duration(milliseconds: 1000), () {
       _spotlightScheduled = false;
       _showGuestSpotlight();
     });
   }
 
   void _showGuestSpotlight() {
-    if (!mounted || _spotlightDismissed || _guestSpotlight != null) return;
-    final isGuest = context.read<AuthCubit>().state.user?.isGuest ?? false;
+    if (!mounted || _guestSpotlight != null) return;
+    final user = context.read<AuthCubit>().state.user;
+    if (user == null) return;
+    // Registered: wait for the profile so we know if an area is saved.
+    if (!user.isGuest &&
+        context.read<ProfileCubit>().state.profile == null &&
+        _spotlightRetries < 4) {
+      _spotlightRetries++;
+      Future<void>.delayed(
+        const Duration(milliseconds: 600),
+        _showGuestSpotlight,
+      );
+      return;
+    } 
     final hasArea = _areaGovernorateId() != null;
-    if (!isGuest || hasArea) return;
-    final hole = _locationHole();
+    // Step 1 (once): pick an area. Step 2 (once): the اطلب دم quick
+    // action. Both for guests and registered users.
+    final kind = (!hasArea && !_areaSpotlightDone)
+        ? 'area'
+        : (!_requestSpotlightDone ? 'request' : null); 
+    if (kind == null) return;
+    _spotlightKind = kind;
+    final hole = kind == 'area' ? _locationHole() : _requestBloodHole();
     if (hole == null) return;
     _spotlightHole = hole;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    if (kind == 'request') {
+      _requestSpotlightDone = true;
+      _areaStorage.write(key: 'spotlight_request_done', value: '1');
+    } else {
+      _areaSpotlightDone = true;
+      _areaStorage.write(key: 'spotlight_area_done', value: '1');
+    } 
     _guestSpotlight = OverlayEntry(
       builder: (overlayContext) => _GuestSpotlightOverlay(
         hole: _spotlightHole ?? hole,
         isAr: isAr,
+        hint: kind == 'area'
+            ? (isAr
+                  ? 'اختار منطقتك الأول عشان تشوف طلبات الدم القريبة منك'
+                  : 'Select your area first to see blood requests near you')
+            : (isAr
+                  ? 'لو محتاج دم، دوس هنا واطلب على طول'
+                  : 'Need blood? Tap here to request it right away'),
         onHoleTap: () async {
           _removeGuestSpotlight();
+          if (kind == 'request') {
+            if (mounted) context.push('/blood-request');
+            return;
+          }
           final chosen = await _chooseLocation();
           if (mounted && chosen == null) {
             WidgetsBinding.instance.addPostFrameCallback(
@@ -899,8 +997,11 @@ class _HomeFeedPageState extends State<HomeFeedPage>
           }
         },
         onSkip: () {
-          _spotlightDismissed = true;
+          if (kind == 'area') _spotlightDismissed = true;
           _removeGuestSpotlight();
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _maybeShowGuestSpotlight(),
+          );
         },
       ),
     );
@@ -990,12 +1091,24 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     final authUser = context.watch<AuthCubit>().state.user;
     final authKey = authUser == null
         ? null
-        : '${authUser.isGuest}:${authUser.phone}';
-    if (_lastAuthKey != null && authKey == null) {
+        : '${authUser.isGuest}:${authUser.id}';
+    // A different user (each guest login is a brand-new guest account) or
+    // a sign-out: wipe the previous user's area pick and spotlight flags,
+    // so the new session starts clean like a first time.
+    if (_lastAuthKey != null && authKey != _lastAuthKey) {
+      _sessionGeneration++;
+      _requestSpotlightDone = false;
+      _areaSpotlightDone = false;
+      _spotlightDismissed = false;
       _chosenGovernorateId = null;
       _chosenGovernorateName = null;
       _chosenDistrictName = null;
-    }
+      _areaStorage.delete(key: 'area_governorate_id');
+      _areaStorage.delete(key: 'area_governorate_name');
+      _areaStorage.delete(key: 'area_district_name');
+      _areaStorage.delete(key: 'spotlight_area_done');
+      _areaStorage.delete(key: 'spotlight_request_done');
+    } 
     _lastAuthKey = authKey;
     final lang = Localizations.localeOf(context).languageCode;
     final unread = profile?.unreadNotifications ?? 0;
@@ -1141,6 +1254,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                   return false;
                 },
                 child: RefreshIndicator(
+                  color: AppColors.red,
                   onRefresh: () async {
                     context.read<ProfileCubit>().load();
                     Future<void> tickerRefresh = Future.value();
@@ -1180,6 +1294,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                                 const SizedBox(height: 16),
                               ],
                               HomeQuickActionsRow(
+                                requestBloodKey: _requestBloodKey,
                                 onRequestBlood: () =>
                                     context.push('/blood-request'),
                                 onDonate: () => context.push('/donations'),
@@ -1528,6 +1643,39 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     UserProfile? profile,
   ) {
     final feedCubit = context.read<FeedCubit>();
+    final query = feedCubit.state.query;
+    final lang = Localizations.localeOf(context).languageCode;
+    final governorateName =
+        profile?.governorate?.of(lang) ?? _chosenGovernorateName;
+    // Home is filtered by the chosen governorate: say so when it is empty,
+    // and offer All Requests (every governorate) as the way out.
+    if (_areaGovernorateId() != null &&
+        (query.search?.trim().isEmpty ?? true) &&
+        query.bloodType == null &&
+        query.urgency == null) {
+      return _message(
+        lang == 'ar'
+            ? 'لا يوجد حاليًا طلبات دم في محافظة ${governorateName ?? ''}'
+                  .trim()
+            : 'No blood requests in ${governorateName ?? 'your governorate'} right now',
+        action: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            TextButton(
+              key: const Key('empty-all-governorates'),
+              onPressed: () => context.push('/all-requests'),
+              child: Text(t.showAllRequests),
+            ),
+            TextButton(
+              key: const Key('empty-change-area'),
+              onPressed: _chooseLocation,
+              child: Text(t.changeMyArea),
+            ),
+          ],
+        ),
+      );
+    }
     if (filter == RequestFilter.all) {
       return _message(
         t.noRequestsYet,
@@ -1623,12 +1771,14 @@ class _GuestSpotlightOverlay extends StatefulWidget {
   const _GuestSpotlightOverlay({
     required this.hole,
     required this.isAr,
+    required this.hint,
     required this.onHoleTap,
     required this.onSkip,
   });
 
   final Rect hole;
   final bool isAr;
+  final String hint;
   final VoidCallback onHoleTap;
   final VoidCallback onSkip;
 
@@ -1696,9 +1846,7 @@ class _GuestSpotlightOverlayState extends State<_GuestSpotlightOverlay>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.isAr
-                          ? 'اختار منطقتك الأول عشان تشوف طلبات الدم القريبة منك'
-                          : 'Select your area first to see blood requests near you',
+                      widget.hint,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,

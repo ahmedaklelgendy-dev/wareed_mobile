@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../l10n/app_localizations.dart';
 
 class SplashPage extends StatefulWidget {
@@ -106,37 +107,8 @@ class _SplashPageState extends State<SplashPage>
                           ),
                         ),
                         const SizedBox(height: 28),
-                        Container(
-                          width: 28,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            color: AppColors.red,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
+                        const AppLoader(size: 44), 
                       ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 28,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  3,
-                  (index) => Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: index == 1 ? 16 : 5,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: AppColors.red.withValues(
-                        alpha: index == 1 ? .5 : .15,
-                      ),
-                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),

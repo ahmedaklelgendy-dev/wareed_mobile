@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/app_top_bar.dart';
@@ -20,6 +21,7 @@ class PostsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppTopBar(title: t.postsTitle),
       body: RefreshIndicator(
+        color: AppColors.red,
         onRefresh: () => cubit.load(),
         child: Center(
           child: ConstrainedBox(

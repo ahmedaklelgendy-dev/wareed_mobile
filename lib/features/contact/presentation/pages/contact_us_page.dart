@@ -10,6 +10,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
@@ -344,7 +345,7 @@ class _ContactUsPageState extends State<ContactUsPage>
                     const SizedBox(height: 12),
                   ] else
                     OutlinedButton.icon(
-                      onPressed: state.submitting ? null : _pickImage,
+                      onPressed: state.submitting ? () {} : _pickImage,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
                       label: Text(
                         isAr
@@ -354,15 +355,9 @@ class _ContactUsPageState extends State<ContactUsPage>
                     ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: state.submitting ? null : _submit,
+                    onPressed: state.submitting ? () {} : _submit,
                     child: state.submitting
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
+                        ? const AppLoader(size: 18, color: Colors.white)
                         : Text(isAr ? 'إرسال الرسالة' : 'Send Message'),
                   ),
                 ],
@@ -376,7 +371,7 @@ class _ContactUsPageState extends State<ContactUsPage>
 
   Widget _buildHistoryTab(bool isAr, ContactState state) {
     if (state.loading && state.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return AppLoader.centered();
     }
     if (state.items.isEmpty) {
       return Center(
@@ -410,6 +405,7 @@ class _ContactUsPageState extends State<ContactUsPage>
     }
 
     return RefreshIndicator(
+      color: AppColors.red,
       onRefresh: () => context.read<ContactCubit>().loadMine(),
       child: ListView.separated(
         padding: const EdgeInsets.all(16),

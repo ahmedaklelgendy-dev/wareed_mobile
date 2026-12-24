@@ -380,6 +380,7 @@ class RequestDetails extends StatelessWidget {
     final cubit = context.read<MyRequestsCubit>();
     final open = request.status == RequestStatus.open;
     return RefreshIndicator(
+      color: AppColors.red,
       onRefresh: () async {
         await Future.wait([
           cubit.load(cubit.state.tab),

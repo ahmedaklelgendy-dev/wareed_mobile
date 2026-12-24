@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/egypt_locations.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/blood_type_selector.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
@@ -155,18 +156,14 @@ class _CompleteProfilePageState extends State<CompleteProfilePage> {
                     const SizedBox(height: 20),
                     PrimaryButton(
                       label: l10n.saveChanges,
-                      onPressed: _saving ? null : _save,
+                      onPressed: _saving ? () {} : _save,
                     ),
                     if (_saving) ...[
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          const AppLoader(size: 18),
                           const SizedBox(width: 8),
                           Text(l10n.loading),
                         ],
