@@ -13,6 +13,7 @@ import '../../data/datasources/my_donations_api.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/skeletons.dart';
@@ -215,10 +216,7 @@ class _MyDonationsPageState extends State<MyDonationsPage> {
     final locale = Localizations.localeOf(context);
     final items = _items;
     return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: Text(t.myDonationsTitle),
-      ),
+      appBar: AppTopBar(title: t.myDonationsTitle),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

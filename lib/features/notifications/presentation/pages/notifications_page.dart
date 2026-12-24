@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/skeletons.dart';
@@ -33,13 +34,8 @@ class _NotificationsPageViewState extends State<NotificationsPageView> {
     final t = AppLocalizations.of(context)!;
     final s = context.watch<NotificationsCubit>().state;
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: context.canPop() ? const BackButton() : null,
-        title: Text(
-          t.notificationsTitle,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
+      appBar: AppTopBar(
+        title: t.notificationsTitle,
         actions: [
           if (s.unreadCount > 0)
             TextButton(

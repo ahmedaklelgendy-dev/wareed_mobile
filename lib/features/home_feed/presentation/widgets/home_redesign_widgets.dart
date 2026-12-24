@@ -26,6 +26,7 @@ class HomeTopHeader extends StatelessWidget {
     required this.unreadNotifications,
     required this.onLocationTap,
     required this.onNotificationsTap,
+    this.locationKey,
   });
 
   final String locationLabel;
@@ -33,13 +34,10 @@ class HomeTopHeader extends StatelessWidget {
   final VoidCallback onLocationTap;
   final VoidCallback onNotificationsTap;
 
-  String _greeting(String lang) {
-    final hour = DateTime.now().hour;
-    if (lang == 'ar') {
-      return hour < 12 ? 'صباح الخير' : 'مساء الخير';
-    }
-    return hour < 12 ? 'Good morning' : 'Good evening';
-  }
+  /// Lets the guest spotlight find the location row on screen.
+  final Key? locationKey;
+
+  String _greeting(String lang) => lang == 'ar' ? 'عنواني' : 'My address';
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +60,7 @@ class HomeTopHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               InkWell(
+                key: locationKey,
                 onTap: onLocationTap,
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
@@ -75,7 +74,8 @@ class HomeTopHeader extends StatelessWidget {
                         size: 17,
                       ),
                       const SizedBox(width: 4),
-                      Flexible(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(
                           locationLabel,
                           maxLines: 1,

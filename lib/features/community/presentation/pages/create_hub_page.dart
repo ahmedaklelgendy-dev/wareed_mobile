@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/constants/app_icons.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/presentation/cubit/blood_request_cubit.dart';
 import '../../../blood_request/presentation/pages/blood_request_page.dart';
@@ -28,17 +27,10 @@ class CreateHubPage extends StatelessWidget {
       child: DefaultTabController(
         length: 2,
         child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onPressed: () =>
-                  context.canPop() ? context.pop() : context.go('/'),
-              icon: const AppIcon(AppIcons.arrowBackRtl, color: AppColors.ink),
-            ),
-            title: Text(
-              t.createChoiceTitle,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
+          appBar: AppTopBar(
+            title: t.createChoiceTitle,
+            forceBackButton: true,
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
             bottom: TabBar(
               indicatorColor: AppColors.red,
               labelColor: AppColors.red,

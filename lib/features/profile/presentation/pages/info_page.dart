@@ -6,6 +6,7 @@ import '../../../../core/network/content_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -59,10 +60,7 @@ class _InfoPageState extends State<InfoPage> {
             ? snapshot.data
             : null;
         return Scaffold(
-          appBar: AppBar(
-            leading: const BackButton(),
-            title: Text(page?.title ?? title),
-          ),
+          appBar: AppTopBar(title: page?.title ?? title),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 512),

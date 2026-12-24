@@ -7,6 +7,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/preview_ui.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -108,10 +109,7 @@ class _NotificationRequestPageState extends State<NotificationRequestPage> {
     final t = AppLocalizations.of(context)!;
     final lang = Localizations.localeOf(context).languageCode;
     return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: Text(t.requestDetails),
-      ),
+      appBar: AppTopBar(title: t.requestDetails),
       body: SafeArea(
         child: FutureBuilder<BloodRequest>(
           future: _request,

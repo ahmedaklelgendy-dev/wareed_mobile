@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_icons.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
 import 'app_icon.dart';
 
 class PreviewCard extends StatelessWidget {
@@ -54,10 +55,7 @@ class PreviewPage extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
-          ),
+          Text(title, style: AppTextStyles.title), 
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(

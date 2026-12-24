@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home_feed/presentation/widgets/feed_cards.dart';
@@ -17,7 +18,7 @@ class PostsPage extends StatelessWidget {
     final state = context.watch<PostsCubit>().state;
     final cubit = context.read<PostsCubit>();
     return Scaffold(
-      appBar: AppBar(title: Text(t.postsTitle)),
+      appBar: AppTopBar(title: t.postsTitle),
       body: RefreshIndicator(
         onRefresh: () => cubit.load(),
         child: Center(

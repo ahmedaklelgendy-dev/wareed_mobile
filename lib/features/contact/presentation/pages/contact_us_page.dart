@@ -10,6 +10,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../profile/domain/entities/user_profile.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../data/models/contact_message_item.dart';
@@ -164,11 +165,8 @@ class _ContactUsPageState extends State<ContactUsPage>
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          isAr ? 'اتصل بنا' : 'Contact Us',
-          style: AppTextStyles.title.copyWith(fontSize: 17),
-        ),
+      appBar: AppTopBar(
+        title: isAr ? 'اتصل بنا' : 'Contact Us',
         bottom: TabBar(
           controller: _tabs,
           labelColor: AppColors.red,

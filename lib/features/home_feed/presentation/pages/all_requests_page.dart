@@ -7,6 +7,7 @@ import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/utils/share_service.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blood_request/domain/entities/blood_request.dart';
@@ -26,10 +27,30 @@ class AllRequestsPage extends StatefulWidget {
 }
 
 class _AllRequestsPageState extends State<AllRequestsPage> {
+  late final FeedCubit _feed;
+  late final FeedQuery _homeQuery;
+
+  /// All requests in ALL governorates, unfiltered. Home's query (with the
+  /// chosen governorate) is restored on the way back so Home does not
+  /// forget the area or re-show the guest spotlight.
+  void _loadAll() => _feed.load(const FeedQuery());
+
   @override
   void initState() {
     super.initState();
-    context.read<FeedCubit>().load(const FeedQuery());
+    _feed = context.read<FeedCubit>();
+    _homeQuery = _feed.state.query;
+    _feed.saveSnapshot();
+    _loadAll(); 
+  }
+
+  @override
+  void dispose() {
+    // Put Home's feed back instantly, then refresh it quietly behind the
+    // scenes so returning shows no loading flash or stale list.
+    _feed.restoreSnapshot();
+    _feed.load(_homeQuery, true);
+    super.dispose();
   }
 
   void _snack(String message) =>
@@ -143,19 +164,12 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
     final feed = context.watch<FeedCubit>().state;
     final profile = context.watch<ProfileCubit>().state.profile;
     return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: Text(
-          t.showAllRequests,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-      ),
+      appBar: AppTopBar(title: t.showAllRequests),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),
           child: RefreshIndicator(
-            onRefresh: () =>
-                context.read<FeedCubit>().load(const FeedQuery()),
+            onRefresh: () async => _loadAll(), 
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -169,9 +183,7 @@ class _AllRequestsPageState extends State<AllRequestsPage> {
                       const SizedBox(height: 120),
                       Text(failureMessage(t, feed.failure!)),
                       TextButton(
-                        onPressed: () => context.read<FeedCubit>().load(
-                          const FeedQuery(),
-                        ),
+                        onPressed: _loadAll,
                         child: Text(t.retry),
                       ),
                     ],

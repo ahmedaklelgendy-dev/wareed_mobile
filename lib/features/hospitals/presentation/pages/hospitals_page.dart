@@ -13,6 +13,7 @@ import '../../../../core/utils/maps_launcher.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/utils/share_service.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -482,19 +483,7 @@ class _HospitalsPageState extends State<HospitalsPage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          lang == 'ar' ? 'المستشفيات' : 'Hospitals',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: homeDark,
-          ),
-        ),
-      ),
+      appBar: AppTopBar(title: lang == 'ar' ? 'المستشفيات' : 'Hospitals'),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 512),

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/device_location.dart';
+import '../../../../core/utils/egypt_locations.dart';
 import '../../../../core/utils/maps_launcher.dart';
 import '../../../../core/widgets/animated_reveal.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
@@ -45,10 +47,26 @@ class _HomeFeedPageState extends State<HomeFeedPage>
   bool _sortByDistance = false;
   bool _locating = false;
 
-  /// Governorate picked in the area sheet when the profile has none yet
-  /// (guests cannot save it to their profile, so it lives here).
-  String? _chosenGovernorateId;
-  String? _chosenGovernorateName;
+  /// Governorate + district picked in the area sheet when the profile has
+  /// none yet (guests cannot save it to their profile). Static so the pick
+  /// survives navigating away and back within the session.
+  static String? _sessionGovernorateId;
+  static String? _sessionGovernorateName;
+  static String? _sessionDistrictName;
+  static String? _lastAuthKey;
+  String? get _chosenGovernorateId => _sessionGovernorateId;
+  set _chosenGovernorateId(String? v) => _sessionGovernorateId = v;
+  String? get _chosenGovernorateName => _sessionGovernorateName;
+  set _chosenGovernorateName(String? v) => _sessionGovernorateName = v;
+  String? get _chosenDistrictName => _sessionDistrictName;
+  set _chosenDistrictName(String? v) => _sessionDistrictName = v;
+
+  /// Guest spotlight: the whole screen dims except the location row.
+  final GlobalKey _locationRowKey = GlobalKey();
+  OverlayEntry? _guestSpotlight;
+  Rect? _spotlightHole;
+  bool _spotlightDismissed = false;
+  bool _spotlightScheduled = false;
   bool _updatingAvailability = false;
 
   Future<void> _setAvailability(bool value) async {
@@ -162,6 +180,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
 
   @override
   void dispose() {
+    _removeGuestSpotlight();
     _searchDebounce?.cancel();
     _cancelHeaderRevealTimer();
     _urgentIndex.dispose();
@@ -180,6 +199,8 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     Urgency? urgency,
     bool clearUrgency = false,
     String? search,
+    String? governorateId,
+    String? districtId,
   }) {
     final current = context.read<FeedCubit>().state.query;
     final nextSearch = (search ?? _searchQuery).trim();
@@ -191,8 +212,8 @@ class _HomeFeedPageState extends State<HomeFeedPage>
         bloodType: nextBlood,
         urgency: nextUrgency,
         search: nextSearch.isEmpty ? null : nextSearch,
-        governorateId: current.governorateId,
-        districtId: current.districtId,
+        governorateId: governorateId ?? current.governorateId,
+        districtId: districtId ?? current.districtId,
       ),
     );
   }
@@ -330,7 +351,13 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                       _searchQuery = '';
                       _searchController.clear();
                     });
-                    context.read<FeedCubit>().load(const FeedQuery());
+                    // Clear filters but keep the chosen governorate.
+                    context.read<FeedCubit>().load(
+                      FeedQuery(
+                        governorateId: feed.query.governorateId,
+                        districtId: feed.query.districtId,
+                      ),
+                    );
                   },
                   child: Text(
                     lang == 'ar' ? 'مسح كل الفلاتر' : 'Clear all filters',
@@ -378,9 +405,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
 
   Future<void> _openNearbyMap(List<BloodRequest> allRequests) async {
     // 1) No governorate yet: pick one first from the bottom sheet.
-    var governorateId =
-        context.read<ProfileCubit>().state.profile?.governorateId ??
-        _chosenGovernorateId;
+    var governorateId = _areaGovernorateId(); 
     if (governorateId == null || governorateId.isEmpty) {
       governorateId = await _chooseLocation();
       if (!mounted || governorateId == null || governorateId.isEmpty) return;
@@ -620,7 +645,9 @@ class _HomeFeedPageState extends State<HomeFeedPage>
     });
     _prefetchLocationIfPermitted();
     context.read<ProfileCubit>().load(reuseExisting: true);
-    context.read<FeedCubit>().load();
+    _restoreChosenAreaName();
+    final query = context.read<FeedCubit>().state.query;
+    context.read<FeedCubit>().load(query); 
   }
 
   Future<void> _prefetchLocationIfPermitted() async {
@@ -739,6 +766,147 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
 
+  void _removeGuestSpotlight() {
+    _guestSpotlight?.remove();
+    _guestSpotlight = null;
+  }
+
+  /// The area in effect app-wide: profile first, then the local pick, then
+  /// the feed filter (which survives navigating away and back).
+  String? _areaGovernorateId() {
+    final profileId = context
+        .read<ProfileCubit>()
+        .state
+        .profile
+        ?.governorateId;
+    if (profileId != null && profileId.isNotEmpty) return profileId;
+    if (_chosenGovernorateId != null) return _chosenGovernorateId;
+    final queryId = context.read<FeedCubit>().state.query.governorateId;
+    return (queryId != null && queryId.isNotEmpty) ? queryId : null;
+  }
+
+  static const _areaStorage = FlutterSecureStorage();
+
+  Future<void> _restoreChosenAreaName() async {
+    if (_chosenGovernorateName != null) return;
+    // Guest area is kept on the device (the backend blocks guest profile
+    // edits); logout wipes secure storage, so it clears with the session.
+    try {
+      final savedId = await _areaStorage.read(key: 'area_governorate_id');
+      if (savedId != null && savedId.isNotEmpty && mounted) {
+        final govName = await _areaStorage.read(key: 'area_governorate_name');
+        final districtName = await _areaStorage.read(key: 'area_district_name');
+        if (!mounted) return;
+        setState(() {
+          _chosenGovernorateId = savedId;
+          _chosenGovernorateName = govName;
+          _chosenDistrictName = districtName;
+        });
+        _applyQuery(governorateId: savedId);
+        _removeGuestSpotlight();
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final id = context.read<FeedCubit>().state.query.governorateId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final locations = await EgyptLocations.load();
+      if (!mounted) return;
+      final lang = Localizations.localeOf(context).languageCode;
+      for (final g in locations.governorates) {
+        if (g.id == id) {
+          setState(() {
+            _chosenGovernorateId = id;
+            _chosenGovernorateName = g.name(lang);
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// For a guest who has not picked an area yet, dim the whole screen
+  /// except the "اختر منطقتك" row, with a hint under it.
+  Rect? _locationHole() {
+    // Computed from the header layout directly: measuring the row through
+    // its GlobalKey lands offset because of the header reveal transform.
+    // Header: top padding 10, greeting line, 2 gap, then the location row.
+    final media = MediaQuery.of(context);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final label = isAr ? 'اختر منطقتك' : 'Select your area';
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout(maxWidth: 220);
+    // icon 17 + gap 4 + text + gap 2 + arrow 18, plus inflate padding.
+    final rowWidth = 17 + 4 + painter.width + 2 + 18;
+    final contentWidth = media.size.width > 512 ? 512.0 : media.size.width;
+    final contentLeft = (media.size.width - contentWidth) / 2;
+    final top = media.padding.top + 10 + 15 + 2;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final left = isRtl
+        ? contentLeft + contentWidth - 16 - rowWidth
+        : contentLeft + 16;
+    // Tight vertically so the hole stays off the greeting line above.
+    return Rect.fromLTWH(left - 6, top + 1, rowWidth + 12, 28); 
+  }
+
+  void _maybeShowGuestSpotlight() {
+    if (!mounted || _spotlightDismissed || _spotlightScheduled) return;
+    if (_guestSpotlight != null) {
+      // Keep the hole glued to the location row (layout/hot-reload shifts).
+      final hole = _locationHole();
+      if (hole != null && hole != _spotlightHole) {
+        _spotlightHole = hole;
+        _guestSpotlight!.markNeedsBuild();
+      }
+      return;
+    } 
+    // Wait for the header reveal animation to settle so the hole lands
+    // exactly on the location row.
+    _spotlightScheduled = true;
+    Future<void>.delayed(const Duration(milliseconds: 450), () {
+      _spotlightScheduled = false;
+      _showGuestSpotlight();
+    });
+  }
+
+  void _showGuestSpotlight() {
+    if (!mounted || _spotlightDismissed || _guestSpotlight != null) return;
+    final isGuest = context.read<AuthCubit>().state.user?.isGuest ?? false;
+    final hasArea = _areaGovernorateId() != null;
+    if (!isGuest || hasArea) return;
+    final hole = _locationHole();
+    if (hole == null) return;
+    _spotlightHole = hole;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    _guestSpotlight = OverlayEntry(
+      builder: (overlayContext) => _GuestSpotlightOverlay(
+        hole: _spotlightHole ?? hole,
+        isAr: isAr,
+        onHoleTap: () async {
+          _removeGuestSpotlight();
+          final chosen = await _chooseLocation();
+          if (mounted && chosen == null) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _maybeShowGuestSpotlight(),
+            );
+          }
+        },
+        onSkip: () {
+          _spotlightDismissed = true;
+          _removeGuestSpotlight();
+        },
+      ),
+    );
+    Overlay.of(context).insert(_guestSpotlight!);
+  }
+
   /// Opens the area bottom sheet; returns the chosen governorate id, or
   /// null when the sheet is dismissed without choosing.
   Future<String?> _chooseLocation() {
@@ -762,20 +930,37 @@ class _HomeFeedPageState extends State<HomeFeedPage>
                 setState(() {
                   _chosenGovernorateId = governorate.id;
                   _chosenGovernorateName = governorate.name(lang);
+                  _chosenDistrictName = district.name(lang);
                 });
                 Navigator.pop(sheetContext, governorate.id);
+                // The chosen area applies to the whole app, not just the
+                // map: filter the home feed by it right away.
+                _applyQuery(governorateId: governorate.id);
+                // Persist on-device so a guest keeps their area across
+                // app restarts (backend profile edits are registered-only).
+                _areaStorage.write(
+                  key: 'area_governorate_id',
+                  value: governorate.id,
+                );
+                _areaStorage.write(
+                  key: 'area_governorate_name',
+                  value: governorate.name(lang),
+                );
+                _areaStorage.write(
+                  key: 'area_district_name',
+                  value: district.name(lang),
+                );
                 // Guests cannot save an area to their profile; the local
                 // choice above is enough for the map and the nearby count.
                 final isGuest =
                     context.read<AuthCubit>().state.user?.isGuest ?? false;
                 if (isGuest) return;
-                final ok = await context.read<ProfileCubit>().update(
+                await context.read<ProfileCubit>().update(
                   ProfileUpdate(
                     governorateId: governorate.id,
                     districtId: district.id,
                   ),
                 );
-                if (ok && mounted) context.read<FeedCubit>().load();
               },
             ),
           ],
@@ -794,7 +979,24 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       t.filterNearby,
     ];
     final profile = context.watch<ProfileCubit>().state.profile;
+    context.watch<AuthCubit>();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeShowGuestSpotlight(),
+    );
     final feed = context.watch<FeedCubit>().state;
+    // Drop the session area pick only on sign-out. (Clearing it whenever
+    // the feed filter resets wiped the area while All Requests, which
+    // loads unfiltered, sat on top of Home.)
+    final authUser = context.watch<AuthCubit>().state.user;
+    final authKey = authUser == null
+        ? null
+        : '${authUser.isGuest}:${authUser.phone}';
+    if (_lastAuthKey != null && authKey == null) {
+      _chosenGovernorateId = null;
+      _chosenGovernorateName = null;
+      _chosenDistrictName = null;
+    }
+    _lastAuthKey = authKey;
     final lang = Localizations.localeOf(context).languageCode;
     final unread = profile?.unreadNotifications ?? 0;
 
@@ -805,9 +1007,15 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       if (governorateText != null && governorateText.isNotEmpty)
         governorateText,
     ];
+    final chosenParts = <String>[
+      if (_chosenDistrictName != null) _chosenDistrictName!,
+      if (_chosenGovernorateName != null) _chosenGovernorateName!,
+    ];
     final locationLabel = locationParts.isNotEmpty
         ? locationParts.join('، ')
-        : (lang == 'ar' ? 'اختر منطقتك' : 'Select your area');
+        : (chosenParts.isNotEmpty
+              ? chosenParts.join('، ')
+              : (lang == 'ar' ? 'اختر منطقتك' : 'Select your area'));
 
     final urgentMap = <int, BloodRequest>{};
     if (feed.query.filter == RequestFilter.all) {
@@ -854,7 +1062,10 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       list = [for (final e in indexed) e.$2];
     }
     final allVisibleRequests = [...urgentRequests, ...list];
-    final userGovId = profile?.governorateId ?? _chosenGovernorateId;
+    final userGovId =
+        profile?.governorateId ??
+        _chosenGovernorateId ??
+        feed.query.governorateId;
     // No governorate chosen: there is no "near you" count to show. Counting
     // every visible request here claimed they were all in the user's area.
     final nearbyCount = (userGovId != null && userGovId.isNotEmpty)
@@ -868,6 +1079,7 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       child: Column(
         children: [
           HomeTopHeader(
+            locationKey: _locationRowKey,
             locationLabel: locationLabel,
             unreadNotifications: unread,
             onLocationTap: _chooseLocation,
@@ -1327,7 +1539,9 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       );
     }
     final needsArea =
-        filter == RequestFilter.nearby && profile?.governorate == null;
+        filter == RequestFilter.nearby &&
+        profile?.governorate == null &&
+        _areaGovernorateId() == null;
     return _message(
       needsArea ? t.nearbyNeedsArea : t.noRequestsFiltered,
       action: Wrap(
@@ -1342,7 +1556,12 @@ class _HomeFeedPageState extends State<HomeFeedPage>
             ),
           TextButton(
             key: const Key('empty-show-all'),
-            onPressed: () => feedCubit.load(const FeedQuery()),
+            onPressed: () => feedCubit.load(
+              FeedQuery(
+                governorateId: feedCubit.state.query.governorateId,
+                districtId: feedCubit.state.query.districtId,
+              ),
+            ),
             child: Text(t.showAllRequests),
           ),
         ],
@@ -1363,4 +1582,161 @@ class _HomeFeedPageState extends State<HomeFeedPage>
       ],
     ),
   );
+}
+
+/// Dims the whole screen except a rounded hole around [hole].
+class _SpotlightPainter extends CustomPainter {
+  const _SpotlightPainter(this.hole, {this.dimAlpha = 0.72});
+
+  final Rect hole;
+  final double dimAlpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRect(Offset.zero & size)
+      ..addRRect(RRect.fromRectAndRadius(hole, const Radius.circular(14)))
+      ..fillType = PathFillType.evenOdd;
+    canvas.drawPath(
+      path,
+      Paint()..color = Colors.black.withValues(alpha: dimAlpha),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(hole, const Radius.circular(14)),
+      Paint()
+        ..color = Colors.white.withValues(
+          alpha: (dimAlpha / 0.72).clamp(0.0, 1.0),
+        )
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter oldDelegate) =>
+      oldDelegate.hole != hole || oldDelegate.dimAlpha != dimAlpha;
+}
+
+/// Animated guest spotlight: the dim fades in while the hole grows onto
+/// the location row, then the hint slides up under it.
+class _GuestSpotlightOverlay extends StatefulWidget {
+  const _GuestSpotlightOverlay({
+    required this.hole,
+    required this.isAr,
+    required this.onHoleTap,
+    required this.onSkip,
+  });
+
+  final Rect hole;
+  final bool isAr;
+  final VoidCallback onHoleTap;
+  final VoidCallback onSkip;
+
+  @override
+  State<_GuestSpotlightOverlay> createState() => _GuestSpotlightOverlayState();
+}
+
+class _GuestSpotlightOverlayState extends State<_GuestSpotlightOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final dimT = Curves.easeOut.transform(
+          (_controller.value / 0.7).clamp(0.0, 1.0),
+        );
+        final holeT = Curves.easeOutBack.transform(
+          ((_controller.value - 0.15) / 0.85).clamp(0.0, 1.0),
+        );
+        final hintT = Curves.easeOut.transform(
+          ((_controller.value - 0.45) / 0.55).clamp(0.0, 1.0),
+        );
+        final hole = Rect.lerp(
+          widget.hole.deflate(14),
+          widget.hole,
+          holeT.clamp(0.0, 1.15),
+        )!;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (details) {
+                  // Generous hit area around the highlighted row.
+                  if (widget.hole.inflate(28).contains(
+                    details.globalPosition,
+                  )) {
+                    widget.onHoleTap();
+                  }
+                },
+                child: CustomPaint(
+                  painter: _SpotlightPainter(hole, dimAlpha: 0.72 * dimT),
+                ),
+              ),
+            ),
+            Positioned(
+              top: widget.hole.bottom + 14 + (1 - hintT) * 16,
+              left: 24,
+              right: 24,
+              child: Opacity(
+                opacity: hintT,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.isAr
+                          ? 'اختار منطقتك الأول عشان تشوف طلبات الدم القريبة منك'
+                          : 'Select your area first to see blood requests near you',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: widget.onSkip,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.red,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 7,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        widget.isAr ? 'تخطي' : 'Skip',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

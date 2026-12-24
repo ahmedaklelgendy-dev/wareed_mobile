@@ -106,10 +106,26 @@ class FeedCubit extends Cubit<FeedState> {
   final DeletePost _deletePost;
   final ReportContent _report;
 
-  Future<void> load([FeedQuery? query]) async {
+  FeedState? _snapshot;
+
+  /// Remember the current feed so a screen that overwrites it (All
+  /// Requests) can put it back instantly, with no loading flash on Home.
+  void saveSnapshot() => _snapshot = state;
+
+  void restoreSnapshot() {
+    final snapshot = _snapshot;
+    _snapshot = null;
+    if (snapshot != null) emit(snapshot);
+  }
+
+  Future<void> load([FeedQuery? query, bool silent = false]) async {
     final session = _session;
     final q = query ?? state.query;
-    emit(state.copyWith(status: FeedStatus.loading, query: q));
+    if (!silent) {
+      emit(state.copyWith(status: FeedStatus.loading, query: q));
+    } else if (state.query != q) {
+      emit(state.copyWith(query: q));
+    }
     final results = await (
       _feed(FeedPageParams(q)),
       _posts(null),

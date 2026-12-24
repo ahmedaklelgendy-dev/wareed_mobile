@@ -14,6 +14,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/utils/request_text.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/preview_ui.dart';
 import '../../../../core/widgets/shimmer.dart';
@@ -49,9 +50,8 @@ class _MyRequestsPageState extends State<MyRequestsPage> {
           ],
           child: Scaffold(
             backgroundColor: Colors.white,
-            appBar: AppBar(
-              leading: const BackButton(),
-              title: Text(AppLocalizations.of(context)!.requestDetails),
+            appBar: AppTopBar(
+              title: AppLocalizations.of(context)!.requestDetails,
             ),
             body: SafeArea(child: RequestDetails(request: r)),
           ),

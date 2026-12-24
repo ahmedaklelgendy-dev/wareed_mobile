@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/egypt_locations.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/blood_type_selector.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -128,7 +129,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         setState(() => _applyProfile(profile));
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.editProfileTitle)),
+        appBar: AppTopBar(title: l10n.editProfileTitle),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),

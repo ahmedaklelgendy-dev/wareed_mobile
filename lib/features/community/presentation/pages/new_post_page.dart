@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home_feed/presentation/cubit/feed_cubit.dart';
@@ -45,7 +46,7 @@ class _NewPostPageState extends State<NewPostPage> {
       builder: (context, state) {
         final busy = state.status == CreateStatus.submitting;
         return Scaffold(
-          appBar: widget.embedded ? null : AppBar(title: Text(t.newPostTitle)),
+          appBar: widget.embedded ? null : AppTopBar(title: t.newPostTitle),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 512),

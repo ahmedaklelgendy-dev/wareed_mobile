@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/animated_reveal.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/feedback_state.dart';
 import '../../../../core/widgets/skeletons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -23,7 +24,7 @@ class DonationDetailsPage extends StatelessWidget {
     final d = s.donation;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(),
+      appBar: const AppTopBar(), 
       body: s.loading
           ? const DonationDetailsSkeleton()
           : d == null

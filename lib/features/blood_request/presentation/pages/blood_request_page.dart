@@ -8,6 +8,7 @@ import '../../../../core/constants/blood_types.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/failure_message.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_top_bar.dart';
 import '../../../../core/widgets/egypt_location_fields.dart';
 import '../../../../core/utils/egypt_locations.dart';
 import '../../../../core/widgets/preview_ui.dart';
@@ -356,25 +357,12 @@ class _BloodRequestPageState extends State<BloodRequestPage> {
     return Scaffold(
       appBar: widget.embedded
           ? null
-          : AppBar(
-              title: Text(
-                widget.initialRequest == null
-                    ? t.createRequestAction
-                    : t.editBloodRequest,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              leading: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/'),
-                icon: const AppIcon(
-                  AppIcons.arrowBackRtl,
-                  color: AppColors.ink,
-                ),
-              ),
+          : AppTopBar(
+              title: widget.initialRequest == null
+                  ? t.createRequestAction
+                  : t.editBloodRequest,
+              forceBackButton: true,
+              onBack: () => context.canPop() ? context.pop() : context.go('/'),
             ),
       body: _finished
           ? _success(t)

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
+import 'app_top_bar.dart';
 
 /// Wraps a screen guests may open but not use (create request/post, my
 /// account). Guests see why and a login button instead of the screen;
@@ -25,7 +26,7 @@ class GuestGate extends StatelessWidget {
     if (!isGuest) return child;
     final body = const _GuestBlocked();
     if (!showAppBar) return body;
-    return Scaffold(appBar: AppBar(), body: body);
+    return Scaffold(appBar: const AppTopBar(), body: body);
   }
 }
 
